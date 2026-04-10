@@ -1,3 +1,4 @@
+import logging
 import random
 import string
 import uuid
@@ -8,6 +9,7 @@ from app.models.user_model import User
 from app.schemas.user_schema import UserCreate, UserUpdate, UserChangePassword, UserDelete
 from app.core.security import get_password_hash, verify_password
 
+logger = logging.getLogger(__name__)
 
 # ======================================
 # 工具：生成友好且不重复的昵称
@@ -109,7 +111,7 @@ def create_user(db: Session, user_in: UserCreate) -> Optional[User]:
         return db_user
     except Exception as e:
         db.rollback()
-        print(f"创建用户失败: {e}")
+        logger.exception("创建用户失败")
         return None
 
 

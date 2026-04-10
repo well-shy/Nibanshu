@@ -21,6 +21,10 @@
     function closeModal() {
         const root = document.getElementById("uiSiteModalRoot");
         if (!root) return;
+        const active = document.activeElement;
+        if (active && root.contains(active)) {
+            active.blur();
+        }
         root.classList.remove("is-open");
         root.setAttribute("aria-hidden", "true");
         document.body.classList.remove("ui-site-modal-open");

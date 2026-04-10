@@ -31,7 +31,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         comment="管理员操作日志表",
         mysql_charset="utf8mb4",
-        mysql_collate="utf8mb4_0900_ai_ci",
+        mysql_collate="utf8mb4_unicode_ci",
         mysql_engine="InnoDB",
     )
     op.create_index(op.f("ix_admin_operation_logs_admin_id"), "admin_operation_logs", ["admin_id"], unique=False)

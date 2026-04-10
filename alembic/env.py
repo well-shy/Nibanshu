@@ -8,6 +8,7 @@ sys.path.append(".")
 
 # 导入项目基类 + 所有模型（当前项目的模型）
 from app.core.database import Base
+from app.core.config import settings
 from app.models.user_model import User
 from app.models.article_model import Article
 from app.models.category_model import Category
@@ -30,7 +31,8 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 def run_migrations_offline():
-    url = config.get_main_option("sqlalchemy.url")
+    # 与 FastAPI 共用 .env / DATABASE_URL，避免 alembic.ini 与线上密码不一致
+    url = settings.DATABASE_URL
     context.configure(
         url=url,
         target_metadata=target_metadata,
@@ -41,8 +43,10 @@ def run_migrations_offline():
         context.run_migrations()
 
 def run_migrations_online():
+    section = dict(config.get_section(config.config_ini_section, {}) or {})
+    section["sqlalchemy.url"] = settings.DATABASE_URL
     connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
+        section,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )

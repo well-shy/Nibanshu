@@ -31,7 +31,7 @@ def upgrade() -> None:
         sa.UniqueConstraint("user_id", "article_id", name="uq_user_article_note"),
         comment="文章私有思考笔记表",
         mysql_charset="utf8mb4",
-        mysql_collate="utf8mb4_0900_ai_ci",
+        mysql_collate="utf8mb4_unicode_ci",
         mysql_engine="InnoDB",
     )
     op.create_index(op.f("ix_article_notes_id"), "article_notes", ["id"], unique=False)

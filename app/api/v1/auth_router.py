@@ -40,6 +40,11 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
         )
 
     new_user = create_user(db=db, user_in=user)
+    if not new_user:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="注册失败，请稍后重试"
+        )
     return success(
         data={
             "id": new_user.id,

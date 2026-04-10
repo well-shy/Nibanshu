@@ -35,7 +35,7 @@ def upgrade() -> None:
         sa.UniqueConstraint("slot_key"),
         comment="商业化槽位配置表",
         mysql_charset="utf8mb4",
-        mysql_collate="utf8mb4_0900_ai_ci",
+        mysql_collate="utf8mb4_unicode_ci",
         mysql_engine="InnoDB",
     )
     op.create_index(op.f("ix_monetization_slots_id"), "monetization_slots", ["id"], unique=False)

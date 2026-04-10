@@ -34,7 +34,7 @@ def upgrade() -> None:
     sa.UniqueConstraint('slug', name='uq_category_slug'),
     comment='文章分类表',
     mysql_charset='utf8mb4',
-    mysql_collate='utf8mb4_0900_ai_ci',
+    mysql_collate='utf8mb4_unicode_ci',
     mysql_engine='InnoDB'
     )
     op.create_index('idx_sort_created', 'categories', ['sort', sa.literal_column('created_at DESC')], unique=False)
@@ -62,7 +62,7 @@ def upgrade() -> None:
     sa.UniqueConstraint('email'),
     comment='用户表',
     mysql_charset='utf8mb4',
-    mysql_collate='utf8mb4_0900_ai_ci',
+    mysql_collate='utf8mb4_unicode_ci',
     mysql_engine='InnoDB'
     )
     op.create_index('idx_active_deleted_created', 'users', ['is_active', 'is_deleted', 'created_at'], unique=False)
@@ -97,7 +97,7 @@ def upgrade() -> None:
     sa.UniqueConstraint('slug', name='uq_article_slug'),
     comment='文章表',
     mysql_charset='utf8mb4',
-    mysql_collate='utf8mb4_0900_ai_ci',
+    mysql_collate='utf8mb4_unicode_ci',
     mysql_engine='InnoDB'
     )
     op.create_index('idx_status_created', 'articles', ['status', 'created_at'], unique=False)
@@ -120,7 +120,7 @@ def upgrade() -> None:
     sa.UniqueConstraint('user_id', 'article_id', name='unique_user_article_collect'),
     comment='用户收藏表',
     mysql_charset='utf8mb4',
-    mysql_collate='utf8mb4_0900_ai_ci',
+    mysql_collate='utf8mb4_unicode_ci',
     mysql_engine='InnoDB'
     )
     op.create_index('idx_user_created', 'collects', ['user_id', 'created_at'], unique=False)
@@ -139,7 +139,7 @@ def upgrade() -> None:
     sa.UniqueConstraint('user_id', 'article_id', name='unique_user_article_history'),
     comment='用户浏览历史表',
     mysql_charset='utf8mb4',
-    mysql_collate='utf8mb4_0900_ai_ci',
+    mysql_collate='utf8mb4_unicode_ci',
     mysql_engine='InnoDB'
     )
     op.create_index('idx_user_visited', 'histories', ['user_id', sa.literal_column('visited_at DESC')], unique=False)
@@ -158,7 +158,7 @@ def upgrade() -> None:
     sa.UniqueConstraint('user_id', 'article_id', name='unique_user_article_like'),
     comment='用户点赞表',
     mysql_charset='utf8mb4',
-    mysql_collate='utf8mb4_0900_ai_ci',
+    mysql_collate='utf8mb4_unicode_ci',
     mysql_engine='InnoDB'
     )
     op.create_index('idx_user_created', 'likes', ['user_id', sa.literal_column('created_at DESC')], unique=False)
@@ -183,7 +183,7 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id'),
     comment='文章举报表',
     mysql_charset='utf8mb4',
-    mysql_collate='utf8mb4_0900_ai_ci',
+    mysql_collate='utf8mb4_unicode_ci',
     mysql_engine='InnoDB'
     )
     op.create_index('idx_status_created', 'reports', ['status', sa.literal_column('created_at DESC')], unique=False)

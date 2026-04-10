@@ -13,7 +13,7 @@ class AdminOperationLog(Base):
             "comment": "管理员操作日志表",
             "mysql_engine": "InnoDB",
             "mysql_charset": "utf8mb4",
-            "mysql_collate": "utf8mb4_0900_ai_ci",
+            "mysql_collate": "utf8mb4_unicode_ci",
         },
     )
 

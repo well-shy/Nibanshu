@@ -36,7 +36,7 @@ def upgrade() -> None:
         sa.UniqueConstraint("banner_key"),
         comment="站点 Banner 配置表",
         mysql_charset="utf8mb4",
-        mysql_collate="utf8mb4_0900_ai_ci",
+        mysql_collate="utf8mb4_unicode_ci",
         mysql_engine="InnoDB",
     )
     op.create_index(op.f("ix_site_banners_id"), "site_banners", ["id"], unique=False)
