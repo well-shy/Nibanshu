@@ -1,27 +1,29 @@
+import bcrypt
 from jose import JWTError, jwt
 from datetime import datetime, timedelta, UTC
 from typing import Optional, Tuple
-from passlib.context import CryptContext
 from app.core.config import settings
 
-# ------------------------------
-# 1. 密码哈希配置
-# ------------------------------
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+def _password_bytes(password: str) -> bytes:
+    """bcrypt 仅处理前 72 字节（UTF-8）。"""
+    return password.encode("utf-8")[:72]
+
 
 def get_password_hash(password: str) -> str:
-    """
-    ✅ 标准修复：按字节截断72位（bcrypt强制限制）
-    """
-    # 核心：编码为字节，截断72字节，再解码（兼容所有语言/字符）
-    safe_password = password.encode("utf-8")[:72].decode("utf-8", "ignore")
-    return pwd_context.hash(safe_password)
+    return bcrypt.hashpw(_password_bytes(password), bcrypt.gensalt()).decode("ascii")
+
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
-        # 验证时同步截断，保证一致
-        safe_password = plain_password.encode("utf-8")[:72].decode("utf-8", "ignore")
-        return pwd_context.verify(safe_password, hashed_password)
+        if not hashed_password:
+            return False
+        hp = (
+            hashed_password.encode("utf-8")
+            if isinstance(hashed_password, str)
+            else hashed_password
+        )
+        return bcrypt.checkpw(_password_bytes(plain_password), hp)
     except (ValueError, TypeError):
         return False
 

@@ -4,8 +4,8 @@ fastapi>=0.100
 uvicorn[standard]>=0.23
 sqlalchemy>=2.0,<3.0
 pymysql
-passlib
-bcrypt
+# 密码：直接用 bcrypt（passlib 1.7.4 与 bcrypt>=4.1 不兼容，会导致注册/登录失败）
+bcrypt>=4.0.1
 pydantic-settings>=2.0
 pydantic>=2.0,<3.0
 jinja2
