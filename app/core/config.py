@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     # ------------------------------
     # 数据库配置（开发环境给默认值）
     # ------------------------------
-    DATABASE_URL: str = "mysql+pymysql://root:123456@localhost:3306/Nibanshu_v17b"
+    DATABASE_URL: str = "mysql+pymysql://Nibanshu:ZbdaPNKKd8wE4Sme@127.0.0.1:3306/nibanshu?charset=utf8mb4"
 
     # ------------------------------
     # JWT 配置（开发环境给默认值）
