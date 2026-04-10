@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<!--
+ * @file        泥板书 Nibanshu - 个人设置页
+ * @desc        用户个人信息管理页面，包含头像更换、昵称/简介修改、密码修改、退出登录、账号注销
+ * @author      泥板书开发团队
+ * @date        2026-04-06
+ * @update      2026-04-06 适配最新FastAPI后端接口
+ * @framework   Bootstrap 5.3.2
+ * @interface   /api/v1/user/me              获取用户信息
+ *              /api/v1/user/profile         修改用户信息
+ *              /api/v1/user/change-password 修改密码
+ *              /api/v1/user/delete          注销账号
+ * @storage     localStorage.token    用户登录凭证
+-->
+<html lang="zh-CN">
+<head>
+    <!-- 基础字符编码与视口设置 -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 禁用电话号码自动识别，避免样式错乱 -->
+    <meta name="format-detection" content="telephone=no">
+    <!-- 强制使用webkit内核渲染（兼容国产浏览器） -->
+    <meta name="renderer" content="webkit">
+    <!-- IE兼容模式设置 -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+
+    <!-- 页面SEO基础信息 -->
+    <title>个人设置 - 泥板书 Nibanshu</title>
+    <meta name="description" content="泥板书个人设置页面，管理头像、昵称、简介、密码，支持退出登录与账号注销">
+    <meta name="keywords" content="泥板书,个人设置,头像修改,昵称修改,账号管理">
+    <meta name="author" content="泥板书 Nibanshu">
+
+    <!-- 外部样式资源引入 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/common.css">
+
+    <!-- 全局样式与变量定义（与主页完全统一） -->
+    <style>
+        /* CSS全局变量：统一管理过渡、颜色、边框 */
+        :root {
+            --transition-all: all 0.2s ease;
+            --color-black: #000;
+            --color-muted: #6c757d;
+            --border-base: #f1f1f1;
+        }
+
+        /* 全局样式重置：清除默认内外边距，统一盒模型 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* 页面滚动与溢出控制 */
+        html {
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* 页面基础字体与排版样式 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            background-color: #fff;
+            line-height: 1.6;
+            font-weight: 340;
+            color: var(--color-black);
+            overflow-x: hidden;
+        }
+
+        /* 链接默认样式重置 */
+        a {
+            text-decoration: none;
+            color: inherit;
+            transition: var(--transition-all);
+        }
+
+        /* 图片自适应样式 */
+        img {
+            max-width: 100%;
+            vertical-align: middle;
+        }
+
+        /* 列表样式重置 */
+        ul, ol {
+            list-style: none;
+        }
+
+        /* 按钮基础样式重置 */
+        button {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        /* 顶部占位条：配合侧边栏固定定位 */
+        .page-top-bar {
+            height: 36px;
+            background-color: #fff;
+            width: 100%;
+        }
+
+        /* 桌面端侧边栏：固定定位（与主页完全一致） */
+        .sidebar {
+            position: fixed;
+            top: 36px;
+            left: 0;
+            bottom: 0;
+            width: 300px;
+            background-color: #fff;
+            z-index: 99;
+        }
+
+        /* 侧边栏内容内边距 */
+        .sidebar-inner {
+            padding-left: 72px;
+            padding-top: 72px;
+        }
+
+        /* 侧边栏底部版权/声明文字 */
+        .sidebar-bottom-text {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding-left: 72px;
+        }
+
+        /* 导航链接hover动画 */
+        .nav-link-hover {
+            transition: var(--transition-all);
+        }
+        .nav-link-hover:hover {
+            font-weight: 600;
+            transform: translateX(2px);
+            opacity: 1;
+        }
+
+        /* 主体内容区域：左侧避开侧栏，剩余宽度（与主页 / common.css 一致） */
+        .main-content {
+            margin-left: 300px;
+            min-height: 100vh;
+            padding: 90px 20px 20px 20px;
+            width: calc(100% - 300px);
+            max-width: none;
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+
+        /* 移动端响应式样式：<992px（与主页完全一致） */
+        @media (max-width: 991.98px) {
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+                width: 100%;
+                max-width: 100%;
+            }
+            body {
+                padding-top: 70px;
+            }
+            .navbar {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+
+            /* 移动端顶部导航：默认隐藏，上滑显示 */
+            .sticky-mobile-nav {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                z-index: 999;
+                background-color: #fff;
+                transform: translateY(-100%);
+                transition: transform 0.3s ease;
+            }
+            .sticky-mobile-nav.show {
+                transform: translateY(0);
+            }
+
+            /* 移动端汉堡按钮样式（与主页完全一致） */
+            .fp-hamburger {
+                width: 24px;
+                height: 24px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 5px;
+                border: none;
+                background: transparent;
+                padding: 0;
+                cursor: pointer;
+            }
+            .fp-hamburger span {
+                width: 100%;
+                height: 2px;
+                background-color: #000;
+                transition: all 0.3s ease;
+            }
+            #navbarMobileMenu .nav-link {
+                padding-top: 16px;
+            }
+        }
+
+        /* 设置页专属样式 */
+        .settings-container { max-width: 600px; margin-top: 40px; padding-bottom: 60px; }
+        .avatar-preview {
+            width: 120px; height: 120px;
+            border-radius: 50%; object-fit: cover;
+            border: 3px solid var(--border-base);
+        }
+        .avatar-option {
+            width: 60px; height: 60px;
+            border-radius: 50%; cursor: pointer;
+            object-fit: cover; transition: transform 0.2s;
+            border: 2px solid transparent;
+        }
+        .avatar-option:hover { transform: scale(1.1); }
+        .avatar-option.active { border-color: #222; }
+        .avatar-picker {
+            max-width: 420px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="nav-root"></div>
+
+<!-- 主体内容 -->
+<main class="main-content">
+    <div class="settings-container mx-auto">
+        <h3 class="fw-bold mb-4">个人设置</h3>
+        <hr class="mb-4 border-dark border-1">
+
+        <!-- 头像预览 -->
+        <div class="text-center mb-4">
+            <img id="avatarPreview" class="avatar-preview" src="/static/images/avatar-001.jpg" alt="">
+            <div class="mt-2 text-muted small">点击下方头像即可切换，共 8 款可选。</div>
+        </div>
+
+        <!-- 头像选择：8 个预设，与后端 avatar 整数 1–8 对应（静态图 avatar-001.jpg … 008） -->
+        <div class="avatar-picker d-flex flex-wrap justify-content-center gap-3 mb-5" id="avatarPicker">
+            <img src="/static/images/avatar-001.jpg" class="avatar-option active" data-idx="1" alt="头像1">
+            <img src="/static/images/avatar-002.jpg" class="avatar-option" data-idx="2" alt="头像2">
+            <img src="/static/images/avatar-003.jpg" class="avatar-option" data-idx="3" alt="头像3">
+            <img src="/static/images/avatar-004.jpg" class="avatar-option" data-idx="4" alt="头像4">
+            <img src="/static/images/avatar-005.jpg" class="avatar-option" data-idx="5" alt="头像5">
+            <img src="/static/images/avatar-006.jpg" class="avatar-option" data-idx="6" alt="头像6">
+            <img src="/static/images/avatar-007.jpg" class="avatar-option" data-idx="7" alt="头像7">
+            <img src="/static/images/avatar-008.jpg" class="avatar-option" data-idx="8" alt="头像8">
+        </div>
+
+        <!-- 邮箱（只读） -->
+        <div class="mb-3">
+            <label class="form-label">登录邮箱</label>
+            <input id="email" class="form-control" readonly placeholder="未获取到邮箱">
+        </div>
+
+        <!-- 昵称 -->
+        <div class="mb-3">
+            <label class="form-label">署名 *</label>
+            <input id="nickname" class="form-control" placeholder="请设置你的署名（将显示在文章底部）">
+        </div>
+
+        <!-- 简介 -->
+        <div class="mb-4">
+            <label class="form-label">个人简介</label>
+            <textarea id="bio" class="form-control" rows="3" placeholder="简单介绍一下自己"></textarea>
+        </div>
+
+        <button type="button" class="btn btn-dark w-100 py-2 mb-3" onclick="saveProfile()">保存设置</button>
+
+        <!-- 修改密码 -->
+        <button type="button" class="btn btn-outline-secondary w-100 mb-3" onclick="location.href='/password'">
+            修改密码
+        </button>
+
+        <hr class="my-4 border-dark">
+
+        <button class="btn btn-outline-secondary w-100 mb-2" onclick="logout()">退出登录</button>
+        <button class="btn btn-outline-secondary w-100" onclick="deleteAccount()">注销账号</button>
+    </div>
+</main>
+
+<!-- JS脚本 -->
+<!-- Bootstrap 依赖 -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/ui_modal.js"></script>
+<script src="/static/js/nav.js"></script>
+
+<script>
+    function getAuthHeaders() {
+        const token = localStorage.getItem("token");
+        return token ? {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+        } : {};
+    }
+
+    // 全局变量
+    let selectedAvatarIdx = 1; // 选中的头像索引 1–8
+
+    function avatarUrl(idx) {
+        const n = Math.min(8, Math.max(1, parseInt(idx, 10) || 1));
+        return `/static/images/avatar-${String(n).padStart(3, "0")}.jpg`;
+    }
+
+    /**
+     * 头像选择交互
+     */
+    document.querySelectorAll('.avatar-option').forEach(el => {
+        el.addEventListener('click', function () {
+            selectedAvatarIdx = parseInt(this.dataset.idx, 10) || 1;
+            document.querySelectorAll('.avatar-option').forEach(i => i.classList.remove('active'));
+            this.classList.add('active');
+            document.getElementById('avatarPreview').src = avatarUrl(selectedAvatarIdx);
+        });
+    });
+
+    /**
+     * 加载用户信息
+     * 接口：GET /user/me
+     */
+    async function loadUserInfo() {
+        try {
+            const res = await fetch("/api/v1/user/me", {
+                headers: getAuthHeaders()
+            });
+
+            const result = await res.json();
+            if (!res.ok) throw new Error(result.detail || "加载失败");
+
+            const user = result.data || {};
+            document.getElementById('email').value = user.email || '未设置邮箱';
+            document.getElementById('nickname').value = user.nickname || '泥板书用户';
+            document.getElementById('bio').value = user.bio || '';
+
+            if (user.avatar) {
+                selectedAvatarIdx = Math.min(8, Math.max(1, parseInt(user.avatar, 10) || 1));
+                document.getElementById('avatarPreview').src = avatarUrl(selectedAvatarIdx);
+                document.querySelectorAll('.avatar-option').forEach(el => {
+                    el.classList.toggle('active', parseInt(el.dataset.idx, 10) === selectedAvatarIdx);
+                });
+            }
+        } catch (e) {
+            console.error("加载用户信息失败：", e);
+            await uiAlert(e.message);
+        }
+    }
+
+    /**
+ * 保存用户设置
+ */
+async function saveProfile() {
+    const nickname = document.getElementById('nickname').value.trim();
+    const bio = document.getElementById('bio').value.trim();
+
+    if (!nickname) {
+        await uiAlert('请输入昵称');
+        return;
+    }
+
+    try {
+        // 🔥 核心修复：方法PUT + 新路径 /user/profile
+        const res = await fetch("/api/v1/user/profile", {
+            method: 'PUT', // 标准更新用PUT
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                nickname: nickname,
+                avatar: parseInt(selectedAvatarIdx),
+                bio: bio
+            })
+        });
+
+        const result = await res.json();
+        if (res.ok) {
+            await uiAlert('保存成功，即将跳转到我的泥板书');
+            setTimeout(() => {
+                location.href = '/me';
+            }, 800);
+        } else {
+            await uiAlert(result.detail || '保存失败');
+        }
+    } catch (e) {
+        console.error("保存错误：", e);
+        await uiAlert('网络异常，请重试');
+    }
+}
+
+    /**
+     * 退出登录
+     */
+    async function logout() {
+        if (!(await uiConfirm('确定退出登录？'))) return;
+        localStorage.removeItem('token');
+        await uiAlert('已退出登录');
+        location.href = '/login';
+    }
+
+    /**
+     * 注销账号
+     * 接口：POST /user/delete
+     */
+    async function deleteAccount() {
+        if (!(await uiConfirm('⚠️ 注销后数据无法恢复，确定继续？'))) return;
+
+        const password = prompt('请输入登录密码，确认注销账号：');
+        if (!password) return;
+
+        try {
+            const res = await fetch("/api/v1/user/delete", {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ password: password })
+            });
+
+            const result = await res.json();
+            if (!res.ok) throw new Error(result.detail || "注销失败");
+
+            localStorage.removeItem('token');
+            await uiAlert("账号已注销");
+            location.href = '/login';
+        } catch (e) {
+            console.error("注销失败：", e);
+            await uiAlert(e.message);
+        }
+    }
+
+    /**
+     * 页面初始化入口
+     */
+    document.addEventListener('DOMContentLoaded', function () {
+        initCommonNav();
+        loadUserInfo();
+    });
+</script>
+</body>
+</html>

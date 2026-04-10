@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="ProgId" content="Word.Document" />
+  <meta name="Generator" content="Nibanshu UX template" />
+  <title>泥板书 Nibanshu · 体验调查表（Word 用）</title>
+  <style>
+    body { font-family: "Microsoft YaHei", "PingFang SC", SimSun, serif; font-size: 11pt; line-height: 1.45; margin: 20px; color: #111; }
+    h1 { font-size: 16pt; text-align: center; }
+    .note { font-size: 10pt; color: #444; margin: 8px 0 16px; padding: 8px; background: #f7f7f7; border: 1px solid #ccc; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    th, td { border: 1px solid #333; padding: 6px 8px; vertical-align: top; }
+    th { background: #e8e8e8; }
+    .label { width: 24%; font-weight: 600; background: #f5f5f5; }
+    label { margin-right: 12px; }
+    textarea { width: 98%; min-height: 48px; font-family: inherit; font-size: 11pt; }
+    @media print { .note { display: none; } }
+  </style>
+</head>
+<body>
+
+  <h1>泥板书 Nibanshu · 体验调查表</h1>
+  <p style="text-align:center;margin:4px 0 12px;">约 10～15 分钟 · 以勾选为主 · 仅 2 处需多写几句（选填）</p>
+
+  <div class="note">
+    <strong>如何得到 Word 文档：</strong>用 <strong>Microsoft Word</strong>「文件 → 打开」选择本 HTML 文件，再「文件 → 另存为」→ 格式选 <strong>Word 文档（*.docx）</strong>。填表可打印或发回。电子版可在浏览器中打开勾选后，再打印或截图。
+  </div>
+
+  <table>
+    <tr><th colspan="2">1. 基本信息</th></tr>
+    <tr>
+      <td class="label">日期</td>
+      <td>＿＿＿＿年＿＿月＿＿日</td>
+    </tr>
+    <tr>
+      <td class="label">称呼（可匿名）</td>
+      <td>＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿</td>
+    </tr>
+    <tr>
+      <td class="label">设备</td>
+      <td>
+        <label><input type="radio" name="device" value="phone" /> 手机</label>
+        <label><input type="radio" name="device" value="pc" /> 电脑</label>
+      </td>
+    </tr>
+    <tr>
+      <td class="label">浏览器</td>
+      <td>
+        <label><input type="radio" name="browser" value="chrome" /> Chrome</label>
+        <label><input type="radio" name="browser" value="safari" /> Safari</label>
+        <label><input type="radio" name="browser" value="edge" /> Edge</label>
+        <label><input type="radio" name="browser" value="other" /> 其它</label> ＿＿＿＿＿＿＿＿
+      </td>
+    </tr>
+    <tr>
+      <td class="label">是否第一次访问本站</td>
+      <td>
+        <label><input type="radio" name="first" value="y" /> 是</label>
+        <label><input type="radio" name="first" value="n" /> 否</label>
+      </td>
+    </tr>
+  </table>
+
+  <table>
+    <tr><th colspan="2">2. 第一印象（单选）</th></tr>
+    <tr>
+      <td colspan="2">
+        打开首页后，你觉得这里更像：
+        <label><input type="radio" name="first_impr" value="read" /> 适合读长文 / 思考类内容</label>
+        <label><input type="radio" name="first_impr" value="blog" /> 博客 / 专栏</label>
+        <label><input type="radio" name="first_impr" value="unclear" /> 说不清</label>
+        <label><input type="radio" name="first_impr" value="other" /> 其它</label> ＿＿＿＿＿＿＿＿＿＿
+      </td>
+    </tr>
+  </table>
+
+  <table>
+    <tr><th colspan="2">3. 任务走查（请按顺序试）</th></tr>
+    <tr>
+      <td class="label">A 读一篇文章</td>
+      <td>
+        能否完成：
+        <label><input type="radio" name="ta" value="ok" /> 顺利</label>
+        <label><input type="radio" name="ta" value="hard" /> 勉强</label>
+        <label><input type="radio" name="ta" value="no" /> 不能</label>
+        <label><input type="radio" name="ta" value="skip" /> 未试</label><br />
+        阅读舒适度 1～5（1 最差，5 最好）：
+        <label><input type="radio" name="likert_a" value="1" />1</label>
+        <label><input type="radio" name="likert_a" value="2" />2</label>
+        <label><input type="radio" name="likert_a" value="3" />3</label>
+        <label><input type="radio" name="likert_a" value="4" />4</label>
+        <label><input type="radio" name="likert_a" value="5" />5</label>
+      </td>
+    </tr>
+    <tr>
+      <td class="label">B 搜索</td>
+      <td>
+        能否完成：
+        <label><input type="radio" name="tb" value="ok" /> 顺利</label>
+        <label><input type="radio" name="tb" value="hard" /> 勉强</label>
+        <label><input type="radio" name="tb" value="no" /> 不能</label>
+        <label><input type="radio" name="tb" value="skip" /> 未试</label><br />
+        满意度 1～5：
+        <label><input type="radio" name="likert_b" value="1" />1</label>
+        <label><input type="radio" name="likert_b" value="2" />2</label>
+        <label><input type="radio" name="likert_b" value="3" />3</label>
+        <label><input type="radio" name="likert_b" value="4" />4</label>
+        <label><input type="radio" name="likert_b" value="5" />5</label>
+      </td>
+    </tr>
+    <tr>
+      <td class="label">C 作者信息</td>
+      <td>
+        能否完成：
+        <label><input type="radio" name="tc" value="ok" /> 顺利</label>
+        <label><input type="radio" name="tc" value="hard" /> 勉强</label>
+        <label><input type="radio" name="tc" value="no" /> 不能</label>
+        <label><input type="radio" name="tc" value="skip" /> 未试</label><br />
+        满意度 1～5：
+        <label><input type="radio" name="likert_c" value="1" />1</label>
+        <label><input type="radio" name="likert_c" value="2" />2</label>
+        <label><input type="radio" name="likert_c" value="3" />3</label>
+        <label><input type="radio" name="likert_c" value="4" />4</label>
+        <label><input type="radio" name="likert_c" value="5" />5</label>
+      </td>
+    </tr>
+    <tr>
+      <td class="label">D 发布 / 写作入口</td>
+      <td>
+        <label><input type="radio" name="td" value="ok" /> 顺利找到</label>
+        <label><input type="radio" name="td" value="login" /> 要登录，能理解</label>
+        <label><input type="radio" name="td" value="no" /> 找不到</label>
+        <label><input type="radio" name="td" value="skip" /> 未试</label>
+      </td>
+    </tr>
+  </table>
+
+  <table>
+    <tr><th colspan="2">4. 整体（单选）</th></tr>
+    <tr>
+      <td class="label">愿意再来吗？</td>
+      <td>
+        <label><input type="radio" name="again" value="yes" /> 愿意</label>
+        <label><input type="radio" name="again" value="no" /> 不愿意</label>
+        <label><input type="radio" name="again" value="maybe" /> 不一定</label>
+      </td>
+    </tr>
+    <tr>
+      <td class="label">最困扰的一点</td>
+      <td>
+        <label><input type="radio" name="pain" value="entry" /> 找不到入口</label>
+        <label><input type="radio" name="pain" value="layout" /> 字小 / 版面挤</label>
+        <label><input type="radio" name="pain" value="slow" /> 加载慢</label>
+        <label><input type="radio" name="pain" value="confuse" /> 操作困惑</label>
+        <label><input type="radio" name="pain" value="none" /> 没有明显困扰</label>
+        <label><input type="radio" name="pain" value="other" /> 其它</label> ＿＿＿＿＿＿＿＿＿＿
+      </td>
+    </tr>
+    <tr>
+      <td class="label">会推荐给朋友吗？</td>
+      <td>
+        <label><input type="radio" name="rec" value="yes" /> 会</label>
+        <label><input type="radio" name="rec" value="no" /> 不会</label>
+        <label><input type="radio" name="rec" value="maybe" /> 看情况</label>
+      </td>
+    </tr>
+    <tr>
+      <td class="label">问题严重程度（可多选）</td>
+      <td>
+        <label><input type="checkbox" name="sev" value="p0" /> 某步完全做不了</label>
+        <label><input type="checkbox" name="sev" value="p1" /> 能做但经常困惑</label>
+        <label><input type="checkbox" name="sev" value="p2" /> 仅小毛病</label>
+        <label><input type="checkbox" name="sev" value="none" /> 没有</label>
+      </td>
+    </tr>
+  </table>
+
+  <table>
+    <tr><th colspan="2">5. 选填（最多两处手写/打字）</th></tr>
+    <tr>
+      <td class="label">① 印象最深或最想吐槽的一点</td>
+      <td><textarea name="free1" rows="3" placeholder="可不填"></textarea></td>
+    </tr>
+    <tr>
+      <td class="label">② 其它建议</td>
+      <td><textarea name="free2" rows="3" placeholder="可不填"></textarea></td>
+    </tr>
+  </table>
+
+  <p style="font-size:10pt;color:#555;">填完后请发回站长或约定位置。如实反馈即可，无需真实姓名。</p>
+
+</body>
+</html>

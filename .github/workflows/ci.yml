@@ -1,0 +1,51 @@
+# 轻量 CI：依赖可安装 + Python 语法 + 运维脚本自检（不依赖已部署站点）
+# 步骤概览：pip install -r requirements.txt → compileall(app,scripts) → run_all_checks -Version → py --version → ps1 -Version → run_all_checks -ListChecks → 两脚本 --list-checks
+# 版本号与源码注释：scripts/README_tools_quickstart.md §8
+name: CI
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: pip install requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Python compile (app + scripts)
+        run: |
+          python -m compileall app
+          python -m compileall scripts
+
+      - name: run_all_checks.ps1 -Version
+        run: powershell -ExecutionPolicy Bypass -File scripts/run_all_checks.ps1 -Version
+
+      - name: admin_smoke_test.py / seo_health_check.py --version
+        run: |
+          python scripts/admin_smoke_test.py --version
+          python scripts/seo_health_check.py --version
+
+      - name: run_admin_smoke.ps1 / run_seo_health.ps1 -Version
+        run: |
+          powershell -ExecutionPolicy Bypass -File scripts/run_admin_smoke.ps1 -Version
+          powershell -ExecutionPolicy Bypass -File scripts/run_seo_health.ps1 -Version
+
+      - name: run_all_checks.ps1 -ListChecks
+        run: powershell -ExecutionPolicy Bypass -File scripts/run_all_checks.ps1 -ListChecks
+
+      - name: admin_smoke_test.py / seo_health_check.py --list-checks
+        run: |
+          python scripts/admin_smoke_test.py --list-checks
+          python scripts/seo_health_check.py --list-checks

@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+
+    <meta name="description" content="达巴希尔还债计划｜巴比伦最富有的人，教你摆脱债务、积累财富、实现财务自由的黄金法则。">
+    <meta name="keywords" content="达巴希尔,还债计划,巴比伦富翁,理财,债务,财富,泥板书">
+    <meta name="author" content="泥板书">
+
+    <title>我的泥板书 - 泥板书</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/common.css">
+    <link rel="stylesheet" href="/static/css/me.css">
+
+    <style>
+        :root {
+            --transition-all: all 0.2s ease;
+            --color-black: #000;
+            --color-muted: #6c757d;
+            --border-base: #f1f1f1;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            background-color: #fff;
+            line-height: 1.6;
+            font-weight: 340;
+            color: var(--color-black);
+            overflow-x: hidden;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+            transition: var(--transition-all);
+        }
+
+        img {
+            max-width: 100%;
+            vertical-align: middle;
+        }
+
+        ul, ol {
+            list-style: none;
+        }
+
+        button {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .page-top-bar {
+            height: 36px;
+            background-color: #fff;
+            width: 100%;
+        }
+
+        .nav-link-hover {
+            transition: var(--transition-all);
+        }
+
+        .nav-link-hover:hover {
+            font-weight: 600;
+            transform: translateX(2px);
+            opacity: 1;
+        }
+
+        .sticky-mobile-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 999;
+            background-color: #fff;
+            transform: translateY(-100%);
+            transition: transform 0.3s ease;
+        }
+
+        .sticky-mobile-nav.show {
+            transform: translateY(0);
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 36px;
+            left: 0;
+            bottom: 0;
+            width: 300px;
+            background-color: #fff;
+            z-index: 99;
+        }
+
+        .sidebar-inner {
+            padding-left: 72px;
+            padding-top: 72px;
+        }
+
+        .sidebar-bottom-text {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding-left: 72px;
+        }
+
+        .main-content {
+            margin-left: 300px;
+            min-height: 100vh;
+            padding: 90px 20px 20px 20px;
+            width: calc(100% - 300px);
+            max-width: none;
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+
+        .category-link {
+            transition: var(--transition-all);
+            font-weight: 340;
+            white-space: nowrap;
+            display: inline-block;
+            padding: 0;
+            margin: 0;
+        }
+        .category-link:hover {
+            font-weight: 600;
+            transform: translateX(2px);
+        }
+
+        #categoryFilterArea {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: center;
+            max-width: 100%;
+        }
+
+        .load-more {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            display: none;
+        }
+
+        @media (max-width: 991.98px) {
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+                width: 100%;
+                max-width: 100%;
+            }
+            body {
+                padding-top: 70px;
+            }
+            .navbar {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+            .sticky-mobile-nav {
+                transform: translateY(-100%);
+            }
+            .sticky-mobile-nav.show {
+                transform: translateY(0);
+            }
+            .fp-hamburger {
+                width: 24px;
+                height: 24px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 5px;
+                border: none;
+                background: transparent;
+                padding: 0;
+                cursor: pointer;
+            }
+            .fp-hamburger span {
+                width: 100%;
+                height: 2px;
+                background-color: #000;
+                transition: all 0.3s ease;
+            }
+            #navbarMobileMenu .nav-link {
+                padding-top: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="nav-root"></div>
+
+<main class="main-content">
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <img src="/static/images/avatar-001.jpg" alt="用户头像" class="rounded-circle"
+             style="width:80px;height:80px;object-fit:cover;" id="avatarShow">
+        <div>
+            <h5 class="fw-bold mb-1" id="usernameShow">加载中...</h5>
+            <p class="text-muted mb-0" id="bioShow">这家伙很懒，什么都没留下~</p>
+        </div>
+    </div>
+
+    <div class="mt-4 mb-2 d-flex justify-content-between align-items-center pb-2 border-bottom mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <h4 class="fw-bold mb-0">我的泥板书</h4>
+        </div>
+        <a href="/setting" class="text-dark text-decoration-none fs-6">个人设置</a>
+    </div>
+
+    <div class="mb-4 d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-dark" id="statusAllBtn" onclick="setStatusFilter(null)">全部状态</button>
+        <button type="button" class="btn btn-sm btn-outline-dark" id="statusPublicBtn" onclick="setStatusFilter(1)">仅公开</button>
+        <button type="button" class="btn btn-sm btn-outline-dark" id="statusPrivateBtn" onclick="setStatusFilter(2)">仅私有</button>
+    </div>
+
+    <!-- 分类筛选区域 -->
+    <div class="mb-4 d-flex flex-wrap gap-4 align-items-center">
+        <button class="category-link nav-link-hover" type="button" onclick="loadMyArticles(true)">全部</button>
+        <div class="gap-4" id="categoryFilterArea"></div>
+    </div>
+
+    <!-- 个人文章列表 -->
+    <div class="row g-4" id="myArticleList"></div>
+    <div class="load-more" id="loadMore">加载中...</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/ui_modal.js"></script>
+<script src="/static/js/nav.js"></script>
+<script>
+    // 统一构造带token的请求头
+    function getAuthHeaders() {
+        const token = localStorage.getItem("token");
+        return token ? {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+        } : {};
+    }
+
+    // 移动端导航
+    function initMobileNav() {
+        let lastScrollTop = 0;
+        const mobileNav = document.querySelector('.sticky-mobile-nav');
+        const mobileMenu = document.getElementById('navbarMobileMenu');
+        if (!mobileNav || !mobileMenu) return;
+
+        mobileNav.classList.add('show');
+        try {
+            const bsCollapse = new bootstrap.Collapse(mobileMenu, {toggle: false});
+            window.addEventListener('scroll', () => {
+                const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+                bsCollapse.hide();
+                if (scrollTop < lastScrollTop && scrollTop > 50) {
+                    mobileNav.classList.add('show');
+                } else if (scrollTop > lastScrollTop) {
+                    mobileNav.classList.remove('show');
+                }
+                lastScrollTop = scrollTop;
+            });
+        } catch (e) {}
+    }
+
+    // 加载用户信息
+    async function loadUserInfo() {
+        try {
+            const res = await fetch("/api/v1/user/me", {headers: getAuthHeaders()});
+            const result = await res.json();
+            const user = result.data || {};
+
+            document.getElementById("usernameShow").innerText = user.nickname || "泥板书用户";
+            const av = Math.min(8, Math.max(1, parseInt(user.avatar, 10) || 1));
+            document.getElementById("avatarShow").src =
+                `/static/images/avatar-${String(av).padStart(3, "0")}.jpg`;
+            document.getElementById("bioShow").innerText = user.bio || "这家伙很懒，什么都没留下~";
+
+        } catch (e) {
+            console.error("获取用户信息失败", e);
+            document.getElementById("usernameShow").innerText = "加载失败";
+        }
+    }
+
+    // 分页全局变量（个人文章专用）
+    let currentPage = 1;
+    const pageSize = 10;
+    let isLoading = false;
+    let hasMore = true;
+    let currentCategoryId = null;
+    let currentStatusFilter = null;
+
+    // 加载全部分类 + 绑定个人文章筛选
+    async function loadCategories() {
+        try {
+            const res = await fetch("/api/v1/categories/");
+            if (!res.ok) return;
+            const result = await res.json();
+            const categories = result.data || [];
+
+            const categoryArea = document.getElementById("categoryFilterArea");
+            categoryArea.innerHTML = '';
+
+            // 分类点击 → 筛选【个人】该分类文章
+            categories.forEach(category => {
+                const btn = document.createElement("button");
+                btn.className = "category-link nav-link-hover";
+                btn.type = "button";
+                btn.innerText = category.name;
+                // 核心修正：点击分类加载当前用户的分类文章
+                btn.onclick = () => loadMyArticles(true, category.id);
+                categoryArea.appendChild(btn);
+            });
+        } catch (e) {
+            console.error("标签加载失败", e);
+        }
+    }
+
+    // 滚动加载个人文章
+    function initScrollLoad() {
+        window.addEventListener('scroll', () => {
+            if (!hasMore || isLoading) return;
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            const windowHeight = window.innerHeight;
+            const documentHeight = document.documentElement.scrollHeight;
+            if (scrollTop + windowHeight + 100 >= documentHeight) {
+                loadMyArticles(false);
+            }
+        });
+    }
+
+    function setStatusFilter(status) {
+        currentStatusFilter = status;
+        const allBtn = document.getElementById("statusAllBtn");
+        const publicBtn = document.getElementById("statusPublicBtn");
+        const privateBtn = document.getElementById("statusPrivateBtn");
+        allBtn.className = "btn btn-sm btn-outline-dark";
+        publicBtn.className = "btn btn-sm btn-outline-dark";
+        privateBtn.className = "btn btn-sm btn-outline-dark";
+
+        if (status === 1) publicBtn.className = "btn btn-sm btn-dark";
+        else if (status === 2) privateBtn.className = "btn btn-sm btn-dark";
+        else allBtn.className = "btn btn-sm btn-dark";
+
+        loadMyArticles(true, currentCategoryId);
+    }
+
+    // 核心方法：加载【个人文章】+ 支持分类筛选
+    async function loadMyArticles(reset = false, categoryId = null) {
+        const loadMoreEl = document.getElementById('loadMore');
+        const myArticleList = document.getElementById('myArticleList');
+
+        if (isLoading) return;
+        if (!hasMore && !reset) return;
+
+        // 重置分页与筛选条件
+        if (reset) {
+            currentPage = 1;
+            hasMore = true;
+            currentCategoryId = categoryId;
+            myArticleList.innerHTML = '';
+        }
+
+        isLoading = true;
+        loadMoreEl.style.display = 'block';
+
+        try {
+            // 接口固定为：个人文章接口，同时拼接分类参数
+            let url = `/api/v1/articles/mine?page=${currentPage}&page_size=${pageSize}`;
+            // 核心：筛选个人文章的分类
+            if (currentCategoryId) {
+                url += `&category_id=${currentCategoryId}`;
+            }
+            if (currentStatusFilter) {
+                url += `&status=${currentStatusFilter}`;
+            }
+
+            // 携带Token请求个人文章+分类筛选
+            const res = await fetch(url, { headers: getAuthHeaders() });
+            const result = await res.json();
+
+            const articles = result.data?.list || [];
+            const total = result.data?.total || 0;
+
+            const loadedCount = (currentPage - 1) * pageSize + articles.length;
+            if (loadedCount >= total) {
+                hasMore = false;
+                loadMoreEl.innerText = '没有更多内容了';
+            } else {
+                currentPage++;
+                loadMoreEl.innerText = '加载中...';
+            }
+
+            // 文章卡片样式与主页一致 + 管理操作
+            articles.forEach(art => {
+                const col = document.createElement("div");
+                col.className = "col-12 col-md-6";
+                const cover = art.cover || "/static/images/niban-001.jpg";
+                const date = art.created_at ? art.created_at.split("T")[0] : "";
+                const desc = art.content ? art.content.substring(0, 80) + "..." : "";
+                const statusValue = parseInt(art.status);
+                const statusBadge = statusValue === 2
+                    ? '<span class="badge text-bg-secondary">私有</span>'
+                    : '<span class="badge text-bg-dark">公开</span>';
+                const toggleBtnText = statusValue === 2 ? "设为公开" : "设为私有";
+
+                col.innerHTML = `
+<div class="card border-0 shadow-none h-100 overflow-hidden mb-2" style="border-radius:0;">
+    <a href="/article_detail?id=${art.id}" style="text-decoration:none;">
+        <div style="position: relative; width: 100%; padding-top: 50%; overflow: hidden;">
+            <img src="${cover}" alt="封面" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;">
+            <div class="position-absolute p-4 w-100" style="left:0; top:0;">
+                <h2 class="text-dark mb-5">${art.title}</h2>
+                <hr class="border-dark border-1 w-100 mb-4">
+                <p class="light-text text-dark">${desc}</p>
+            </div>
+        </div>
+    </a>
+    <div class="mt-3 mb-0 p-0">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <a href="/article_detail?id=${art.id}" class="light-text text-dark mb-0">${art.seo_keywords || '泥板书'}</a>
+            ${statusBadge}
+        </div>
+        <div class="d-flex light-text justify-content-end mb-2">${art.nickname || '佚名'} · ${date}</div>
+        <div class="d-flex gap-2 justify-content-end">
+            <button type="button" class="btn btn-sm btn-outline-dark" onclick="toggleArticleStatus(${art.id}, ${statusValue})">${toggleBtnText}</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="editArticle(${art.id})">编辑</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="deleteArticle(${art.id})">删除</button>
+        </div>
+    </div>
+</div>`;
+                myArticleList.appendChild(col);
+            });
+        } catch (e) {
+            console.error("个人文章加载失败", e);
+            loadMoreEl.innerText = '加载失败，请重试';
+        } finally {
+            isLoading = false;
+            if (!hasMore) {
+                setTimeout(() => loadMoreEl.style.display = 'none', 1000);
+            }
+        }
+    }
+
+    // 编辑文章：跳转发布页编辑模式
+    function editArticle(articleId) {
+        location.href = `/publish?edit_id=${articleId}`;
+    }
+
+    // 删除文章：软删除后刷新列表
+    async function deleteArticle(articleId) {
+        if (!(await uiConfirm("确定删除这篇文章吗？"))) return;
+        try {
+            const res = await fetch(`/api/v1/articles/${articleId}`, {
+                method: "DELETE",
+                headers: getAuthHeaders()
+            });
+            const result = await res.json();
+            if (!res.ok) throw new Error(result.detail || result.msg || "删除失败");
+            await uiAlert("删除成功");
+            loadMyArticles(true, currentCategoryId);
+        } catch (e) {
+            console.error("删除文章失败", e);
+            await uiAlert(e.message || "删除失败");
+        }
+    }
+
+    // 快速切换公开/私有状态
+    async function toggleArticleStatus(articleId, currentStatus) {
+        const nextStatus = currentStatus === 2 ? 1 : 2;
+        const actionText = nextStatus === 1 ? "公开" : "私有";
+        if (!(await uiConfirm(`确定将该文章设为${actionText}吗？`))) return;
+
+        try {
+            const res = await fetch(`/api/v1/articles/${articleId}`, {
+                method: "PUT",
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ status: nextStatus })
+            });
+            const result = await res.json();
+            if (!res.ok) throw new Error(result.detail || result.msg || "状态更新失败");
+            await uiAlert(`已设置为${actionText}`);
+            loadMyArticles(true, currentCategoryId);
+        } catch (e) {
+            console.error("切换文章状态失败", e);
+            await uiAlert(e.message || "状态更新失败");
+        }
+    }
+
+    // 页面初始化
+    document.addEventListener('DOMContentLoaded', function () {
+        initCommonNav('me');
+        loadUserInfo();
+        loadCategories();
+        // 初始化加载个人全部文章
+        loadMyArticles(true);
+        initScrollLoad();
+    });
+</script>
+</body>
+</html>

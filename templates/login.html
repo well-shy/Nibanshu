@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <title>登录 / 注册 - 泥板书 Nibanshu</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/common.css">
+    <link rel="stylesheet" href="/static/css/ui_tokens.css">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            background: #fff;
+            color: #000;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .auth-wrap {
+            width: 100%;
+            max-width: 480px;
+            border: 1px solid #f1f1f1;
+            padding: 28px;
+        }
+        .brand-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .brand-desc {
+            text-align: center;
+            color: #6c757d;
+            margin-bottom: 24px;
+            font-size: 0.95rem;
+        }
+        .tab-btn {
+            width: 50%;
+            border-radius: 0;
+        }
+        .btn-primary {
+            background: #111;
+            border-color: #111;
+        }
+        .btn-primary:hover {
+            background: #000;
+            border-color: #000;
+        }
+    </style>
+</head>
+<body>
+
+<div class="auth-wrap shadow-sm">
+        <h3 class="brand-title">泥板书 Nibanshu</h3>
+        <p class="brand-desc">把我们的人生智慧，刻成泥板书</p>
+
+        <!-- 选项卡 -->
+        <div class="d-flex mb-4">
+            <button id="tabLogin" type="button" class="btn btn-primary tab-btn" onclick="showLogin()">登录</button>
+            <button id="tabReg" type="button" class="btn btn-outline-secondary tab-btn" onclick="showRegister()">注册</button>
+        </div>
+
+        <!-- 登录表单 -->
+        <div id="loginForm">
+            <div class="mb-3">
+                <label class="form-label">邮箱（登录账号）</label>
+                <input id="loginEmail" class="form-control" placeholder="请输入邮箱">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">密码</label>
+                <input id="loginPwd" class="form-control" type="password" placeholder="请输入密码">
+            </div>
+            <button type="button" class="btn btn-primary w-100" onclick="doLogin()">登录</button>
+        </div>
+
+        <!-- 注册表单 -->
+        <div id="registerForm" style="display: none;">
+            <div class="mb-3">
+                <label class="form-label">邮箱（登录账号）</label>
+                <input id="regEmail" class="form-control" placeholder="请输入邮箱">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">密码</label>
+                <input id="regPwd" class="form-control" type="password" placeholder="请输入密码">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">确认密码</label>
+                <input id="regPwd2" class="form-control" type="password" placeholder="请再次输入密码">
+            </div>
+            <button type="button" class="btn btn-primary w-100" onclick="doRegister()">注册</button>
+        </div>
+    </div>
+
+<script src="/static/js/ui_modal.js"></script>
+<script>
+    // 接口基础路径（统一配置，后期修改只需改这里）
+    const API_BASE = "/api/v1";
+
+    /** 登录成功后的跳转：仅允许站内相对路径，防开放重定向 */
+    function getSafeRedirectAfterLogin() {
+        try {
+            const raw = new URLSearchParams(window.location.search).get("next");
+            if (!raw || typeof raw !== "string") return "/me";
+            const decoded = decodeURIComponent(raw.trim());
+            if (decoded.length > 2048) return "/me";
+            if (!decoded.startsWith("/") || decoded.startsWith("//")) return "/me";
+            if (/[\r\n]/.test(decoded)) return "/me";
+            if (decoded.includes("://")) return "/me";
+            return decoded;
+        } catch (_) {
+            return "/me";
+        }
+    }
+
+    // 切换面板
+    function showLogin() {
+        document.getElementById('loginForm').style.display = 'block';
+        document.getElementById('registerForm').style.display = 'none';
+        document.getElementById('tabLogin').className = 'btn btn-primary tab-btn';
+        document.getElementById('tabReg').className = 'btn btn-outline-secondary tab-btn';
+    }
+
+    function showRegister() {
+        document.getElementById('loginForm').style.display = 'none';
+        document.getElementById('registerForm').style.display = 'block';
+        document.getElementById('tabLogin').className = 'btn btn-outline-secondary tab-btn';
+        document.getElementById('tabReg').className = 'btn btn-primary tab-btn';
+    }
+
+    // 登录
+    async function doLogin() {
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = document.getElementById("loginPwd").value.trim();
+
+        if (!email || !password) {
+            await uiAlert("请输入邮箱和密码");
+            return;
+        }
+
+        try {
+            // ✅ 修复：正确接口路径
+            // 登录（强制完整路径）
+const res = await fetch("/api/v1/auth/login", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ email, password })
+});
+
+            const result = await res.json();
+            if (result.code === 200) {
+                const token = result.data.access_token;
+                localStorage.setItem("token", token);
+                location.href = getSafeRedirectAfterLogin();
+            } else {
+                await uiAlert(result.msg || "登录失败");
+            }
+        } catch (e) {
+            console.error(e);
+            await uiAlert("网络异常，请稍后重试");
+        }
+    }
+
+    // 注册
+    async function doRegister() {
+        const email = document.getElementById('regEmail').value.trim();
+        const password = document.getElementById('regPwd').value.trim();
+        const password2 = document.getElementById('regPwd2').value.trim();
+
+        if (!email || !password || !password2) {
+            await uiAlert('请填写完整信息');
+            return;
+        }
+        if (password !== password2) {
+            await uiAlert('两次密码不一致');
+            return;
+        }
+
+        try {
+            // ✅ 修复：正确接口路径
+            // 注册（强制完整路径）
+const res = await fetch("/api/v1/auth/register", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ email, password })
+});
+
+            const data = await res.json();
+
+            if (data.code === 200) {
+                await uiAlert('注册成功！');
+                showLogin();
+                document.getElementById('loginEmail').value = email;
+                document.getElementById('regPwd').value = '';
+                document.getElementById('regPwd2').value = '';
+            } else {
+                await uiAlert(data.msg || '注册失败');
+            }
+        } catch (e) {
+            console.error(e);
+            await uiAlert('网络异常，请稍后重试');
+        }
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<!--
+ * @file        泥板书 Nibanshu - 文章详情页
+ * @desc        统一全站样式，动态加载文章数据，适配响应式
+ * @author      泥板书开发团队
+ * @framework   Bootstrap 5.3.2
+-->
+<html lang="zh-CN">
+<head>
+    <!-- 基础元信息（全站统一） -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+
+    <!-- SEO 核心配置（动态填充） -->
+    <meta name="description" content="">
+    <meta name="keywords" content="">
+    <meta name="author" content="">
+    <link rel="canonical" href="">
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="">
+    <meta property="og:description" content="">
+    <meta property="og:image" content="">
+    <meta property="og:url" content="">
+    <meta property="og:site_name" content="泥板书 Nibanshu">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="">
+    <meta name="twitter:description" content="">
+    <meta name="twitter:image" content="">
+
+    <!-- 页面标题 -->
+    <title>加载中... - 泥板书</title>
+    <!-- 首屏 HTML 含 Article / BreadcrumbList，便于爬虫与 seo_health_check（加载后由脚本替换为完整数据） -->
+    <script id="articleJsonLd" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"泥板书","description":"优质内容"},{"@type":"BreadcrumbList","itemListElement":[]}]}</script>
+
+    <!-- 第三方资源（全站统一） -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/common.css">
+    <link rel="stylesheet" href="/static/css/ui_tokens.css">
+
+    <!-- 全站统一全局样式（与主页/个人页完全一致） -->
+    <style>
+        :root {
+            --transition-all: all 0.2s ease;
+            --color-black: #000;
+            --color-muted: #6c757d;
+            --border-base: #f1f1f1;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            background-color: #fff;
+            line-height: 1.6;
+            font-weight: 340;
+            color: var(--color-black);
+            overflow-x: hidden;
+        }
+
+        a {
+            text-decoration: none;
+            color: inherit;
+            transition: var(--transition-all);
+        }
+
+        img {
+            max-width: 100%;
+            vertical-align: middle;
+        }
+
+        ul, ol {
+            list-style: none;
+        }
+
+        button {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        /* 导航样式（全站统一） */
+        .nav-link-hover {
+            transition: var(--transition-all);
+        }
+        .nav-link-hover:hover {
+            font-weight: 600;
+            transform: translateX(2px);
+            opacity: 1;
+        }
+
+        .sticky-mobile-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 999;
+            background-color: #fff;
+            transform: translateY(-100%);
+            transition: transform 0.3s ease;
+        }
+        .sticky-mobile-nav.show {
+            transform: translateY(0);
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 36px;
+            left: 0;
+            bottom: 0;
+            width: 300px;
+            background-color: #fff;
+            z-index: 99;
+        }
+        .sidebar-inner {
+            padding-left: 72px;
+            padding-top: 72px;
+        }
+        .sidebar-bottom-text {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding-left: 72px;
+        }
+
+        /* 主体内容（全站统一布局）：剩余宽度，避免与侧栏叠层 */
+        .main-content {
+            margin-left: 300px;
+            min-height: 100vh;
+            padding: 60px 20px 20px 20px;
+            width: calc(100% - 300px);
+            max-width: none;
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+
+        /*
+         * 文章详情层级：侧栏 300px → A 区 main（右侧整列）→ B 区 .article-detail-inner（max 1200px，在 A 内居中，再左移）。
+         * 左移不得大于「居中后版心左侧剩余空隙」，否则窄屏时仍会压进侧栏。空隙 ≈ (A 区宽 − 1200) / 2，A 区宽 ≈ 100vw − 300 − 40（左右 padding）。
+         * 即 translate = −min(120px, max(0, (100vw − 1540px) / 2))。
+         */
+        .article-detail-inner {
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        @media (min-width: 992px) {
+            .article-detail-inner {
+                transform: translateX(calc(-1 * min(120px, max(0px, (100vw - 1540px) / 2))));
+            }
+            .main-content.article-detail-page {
+                overflow-x: visible;
+            }
+        }
+        @media (max-width: 991.98px) {
+            .article-detail-inner {
+                transform: none;
+                max-width: 100%;
+            }
+        }
+
+        /* 文章详情专属样式（移除固定背景图，保留样式） */
+        .article-container {
+            background-size: cover;
+            background-position: center;
+            box-shadow: 6px 12px 16px rgba(0,0,0,0.15),
+                        inset 0 1px 2px rgba(255,255,255,0.3);
+            padding: 3rem 4rem;
+            border-radius: 0;
+        }
+
+        .text-muted p {
+            margin-bottom: 0.5rem !important;
+        }
+
+        .post-content {
+        white-space: pre-line;
+        word-break: break-word;
+        line-height: 1.85;
+        font-size: 1.0625rem;
+        margin-top: 1rem;
+    }
+
+        /* 响应式适配 */
+        @media (max-width: 991.98px) {
+            .main-content {
+                margin-left: 0;
+                padding: 20px 20px 20px 20px;
+                width: 100%;
+                max-width: 100%;
+            }
+            .article-container {
+                padding: 2rem 2rem;
+            }
+            .fp-hamburger {
+                width: 24px;
+                height: 24px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 5px;
+                border: none;
+                background: transparent;
+                padding: 0;
+                cursor: pointer;
+            }
+            .fp-hamburger span {
+                width: 100%;
+                height: 2px;
+                background-color: #000;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="nav-root"></div>
+
+<!-- 主体内容：A 区 main 占侧栏右侧整列；B 区 article-detail-inner 为版心 -->
+<main class="main-content article-detail-page">
+<div class="article-detail-inner">
+    <article class="article-container mt-0">
+        <h1 class="fw-bold mt-4" id="articleTitle">加载中...</h1>
+
+        <div class="d-flex justify-content-between mt-5 flex-wrap gap-4">
+            <div class="text-muted mt-1 lh-1" id="articleMeta">
+                <div class="d-flex gap-3"><p>作者：</p><p id="authorName">加载中</p></div>
+                <div class="d-flex gap-3"><p>时间：</p><p id="createTime">加载中</p></div>
+                <div class="d-flex gap-3"><p>字数：</p><p id="wordCount">加载中</p></div>
+                <div class="d-flex gap-3"><p>阅读：</p><p id="viewCount">加载中</p></div>
+                <div class="d-flex gap-3 align-items-baseline flex-wrap"><p class="mb-0">主题：</p><p id="articleCategory" class="mb-0">加载中</p></div>
+            </div>
+        </div>
+
+        <section class="post-content py-5" id="articleContent">
+            文章加载中...
+        </section>
+        <div data-ad-slot="article_inline_mid" class="mt-3" style="display:none;" aria-label="商业位示例-文章页中段"></div>
+        <div class="mt-4 pt-3 border-top">
+            <button type="button" class="btn btn-dark btn-sm" id="btnQuickNote" aria-describedby="quickNoteHint">写阅读笔记</button>
+            <span class="small text-muted ms-2" id="quickNoteHint">跳转至文末私有笔记区并聚焦输入框</span>
+        </div>
+    </article>
+
+    <!-- 操作按钮 -->
+    <div class="mt-4">
+        <div class="d-flex justify-content-between gap-2">
+            <!-- 初始：白底 默认字体色 -->
+            <button class="btn btn-light" id="likeBtn">收藏</button>
+            <button class="btn btn-light text-muted" id="reportBtn">举报</button>
+        </div>
+    </div>
+
+    <div class="mt-4 pt-3 border-top">
+        <div class="d-flex flex-wrap gap-2 mb-2" id="feedbackButtons">
+            <button type="button" class="btn btn-sm btn-outline-dark" data-reaction="inspired">有启发 <span id="countInspired">0</span></button>
+            <button type="button" class="btn btn-sm btn-outline-dark" data-reaction="reread">想再读 <span id="countReread">0</span></button>
+            <button type="button" class="btn btn-sm btn-outline-dark" data-reaction="thinking">需要消化 <span id="countThinking">0</span></button>
+        </div>
+    </div>
+
+    <div class="mt-4" id="readingNoteSection">
+        <p class="py-2 border-top mb-3">我的思考笔记（仅自己可见）</p>
+        <textarea id="noteInput" class="form-control mb-2" rows="6" placeholder="写下你的阅读思考..."></textarea>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="light-text small" id="noteUpdatedAt"></span>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-outline-dark" id="btnNoteToPublish" title="用当前笔记直接创建一篇读后感文章，可在编辑页补全摘要、分类等">发布读后感文章</button>
+                <button type="button" class="btn btn-sm btn-dark" id="saveNoteBtn">保存笔记</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 相关推荐 -->
+    <div class="mt-4">
+        <p class="py-2 border-top mb-3">相关泥板书</p>
+        <div class="row g-3" id="relatedArticles"></div>
+    </div>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/ui_modal.js"></script>
+<script src="/static/js/nav.js"></script>
+<script src="/static/js/monetization.js"></script>
+<script>
+    /** 分类展示：数据若已含 #，避免重复成 ## */
+    function formatCategoryDisplayName(name) {
+        return String(name || "").trim().replace(/^#+/, "").trim();
+    }
+
+    /** 登录页回跳当前详情（可选 hash，如 #note） */
+    function loginUrlWithNext(optionalHash) {
+        const h = optionalHash
+            ? (String(optionalHash).startsWith("#") ? optionalHash : "#" + optionalHash)
+            : "";
+        return "/login?next=" + encodeURIComponent(location.pathname + location.search + h);
+    }
+
+    function scrollToReadingNoteAndFocus() {
+        const section = document.getElementById("readingNoteSection");
+        const noteInput = document.getElementById("noteInput");
+        if (!section || !noteInput) return;
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.setTimeout(() => {
+            try {
+                noteInput.focus({ preventScroll: true });
+            } catch (_) {
+                noteInput.focus();
+            }
+        }, 450);
+    }
+
+    function maybeFocusNoteAfterLoad() {
+        if (location.hash === "#note" && localStorage.getItem("token")) {
+            scrollToReadingNoteAndFocus();
+        }
+    }
+
+    function buildReadingReflectionDraft(sourceTitle, articleId, noteText) {
+        const escHtml = (s) =>
+            String(s || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        const safeTitle = String(sourceTitle || "无标题").trim().slice(0, 200);
+        const title = `读《${safeTitle}》有感`.slice(0, 255);
+        const detailUrl = `${location.origin}/article_detail?id=${Number(articleId)}`;
+        const linkText = `《${escHtml(safeTitle)}》`;
+        const content = `${noteText.trim()}\n\n---\n摘自：<a href="${escHtml(detailUrl)}">${linkText}</a>\n`;
+        let summaryPlain = noteText.trim().replace(/\s+/g, " ").slice(0, 200);
+        if (!summaryPlain) {
+            summaryPlain = `读《${safeTitle.slice(0, 80)}》一文后的思考，详情见正文。`;
+        }
+        return { title, content, summary: summaryPlain, source_article_id: articleId };
+    }
+
+    async function createReadingReflectionArticle() {
+        const articleId = getArticleId();
+        if (!articleId) return;
+        if (!localStorage.getItem("token")) {
+            if (await uiConfirm("登录后可发布读后感文章。是否前往登录？")) {
+                location.href = loginUrlWithNext("#note");
+            }
+            return;
+        }
+        let noteText = "";
+        const noteInput = document.getElementById("noteInput");
+        if (noteInput && !noteInput.disabled) {
+            noteText = (noteInput.value || "").trim();
+        }
+        if (!noteText) {
+            try {
+                const res = await fetch(`/api/v1/articles/${articleId}/note/me`, { headers: getAuthHeaders() });
+                const result = await res.json();
+                const data = result.data || {};
+                noteText = String(data.content || "").trim();
+            } catch (_) {}
+        }
+        if (!noteText) {
+            await uiAlert("请先写下阅读笔记（可先点「保存笔记」），再发布读后感文章。");
+            return;
+        }
+        const sourceTitle = (document.getElementById("articleTitle") || {}).innerText || "无标题";
+        const draft = buildReadingReflectionDraft(sourceTitle, articleId, noteText);
+        const btn = document.getElementById("btnNoteToPublish");
+        const prevText = btn ? btn.innerText : "";
+        if (btn) {
+            btn.disabled = true;
+            btn.innerText = "发布中…";
+        }
+        try {
+            const res = await fetch("/api/v1/articles/", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    ...getAuthHeaders()
+                },
+                body: JSON.stringify({
+                    title: draft.title,
+                    content: draft.content,
+                    summary: draft.summary,
+                    status: 1,
+                    category_id: null,
+                    cover: null,
+                    seo_keywords: null,
+                    tag_slugs: null
+                })
+            });
+            const result = await res.json();
+            if (!res.ok) {
+                throw new Error(result.detail || result.msg || "创建失败");
+            }
+            const newId = result.data && result.data.id;
+            if (!newId) {
+                throw new Error("未返回文章 id");
+            }
+            showActionTip("读后感文章已创建，正在打开编辑页…", "success");
+            window.setTimeout(() => {
+                location.href = `/publish?edit_id=${encodeURIComponent(newId)}`;
+            }, 400);
+        } catch (e) {
+            await uiAlert(e.message || "发布失败，请稍后重试");
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = prevText || "发布读后感文章";
+            }
+        }
+    }
+
+    function bindQuickNoteButton() {
+        const btn = document.getElementById("btnQuickNote");
+        if (!btn) return;
+        btn.addEventListener("click", async () => {
+            const articleId = getArticleId();
+            if (!articleId) return;
+            if (!localStorage.getItem("token")) {
+                if (await uiConfirm("登录后即可记录私有阅读笔记。是否前往登录？")) {
+                    location.href = loginUrlWithNext("#note");
+                }
+                return;
+            }
+            scrollToReadingNoteAndFocus();
+        });
+    }
+
+    function getSeoSummary(article) {
+        const summary = (article.summary || "").trim();
+        if (summary) return summary.slice(0, 150);
+        const content = String(article.content || "").replace(/\s+/g, " ").trim();
+        if (!content) return "泥板书优质内容";
+        return content.slice(0, 150);
+    }
+
+    function toAbsoluteUrl(urlPath) {
+        if (!urlPath) return "";
+        if (String(urlPath).startsWith("http://") || String(urlPath).startsWith("https://")) return urlPath;
+        return `${window.location.origin}${urlPath}`;
+    }
+
+    function updateSeoMeta(article, articleId) {
+        const title = article.title || "泥板书";
+        const summary = getSeoSummary(article);
+        const keywords = article.seo_keywords || "泥板书";
+        const author = article.nickname || "泥板书";
+        const canonicalUrl = `${window.location.origin}/article_detail?id=${articleId}`;
+        const homeUrl = `${window.location.origin}/`;
+        const authorUrl = article.user_id ? `${window.location.origin}/article_author?id=${article.user_id}` : "";
+        const cover = toAbsoluteUrl(article.cover || "/static/images/niban-001.jpg");
+
+        document.title = `${title} - 泥板书`;
+        document.querySelector('meta[name="description"]').content = summary;
+        document.querySelector('meta[name="keywords"]').content = keywords;
+        document.querySelector('meta[name="author"]').content = author;
+
+        const canonicalEl = document.querySelector('link[rel="canonical"]');
+        if (canonicalEl) canonicalEl.href = canonicalUrl;
+
+        const setMeta = (selector, value) => {
+            const el = document.querySelector(selector);
+            if (el) el.setAttribute("content", value || "");
+        };
+
+        setMeta('meta[property="og:title"]', title);
+        setMeta('meta[property="og:description"]', summary);
+        setMeta('meta[property="og:image"]', cover);
+        setMeta('meta[property="og:url"]', canonicalUrl);
+        setMeta('meta[name="twitter:title"]', title);
+        setMeta('meta[name="twitter:description"]', summary);
+        setMeta('meta[name="twitter:image"]', cover);
+
+        const cat = article.category;
+        const themeSlug = cat && (cat.slug || "").trim() ? String(cat.slug).trim() : "";
+        const themeUrl = themeSlug ? `${window.location.origin}/tag/${encodeURIComponent(themeSlug)}` : "";
+        const themeName = cat && (cat.name || "").trim() ? cat.name.trim() : "";
+
+        const breadcrumbItems = [];
+        breadcrumbItems.push({
+            "@type": "ListItem",
+            "name": "首页",
+            "item": homeUrl
+        });
+        if (themeUrl && themeName) {
+            breadcrumbItems.push({
+                "@type": "ListItem",
+                "name": themeName,
+                "item": themeUrl
+            });
+        }
+        if (authorUrl) {
+            breadcrumbItems.push({
+                "@type": "ListItem",
+                "name": author,
+                "item": authorUrl
+            });
+        }
+        breadcrumbItems.push({
+            "@type": "ListItem",
+            "name": title,
+            "item": canonicalUrl
+        });
+        breadcrumbItems.forEach((item, idx) => {
+            item.position = idx + 1;
+        });
+
+        const ldData = {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "Article",
+                    "headline": title,
+                    "description": summary,
+                    "author": {
+                        "@type": "Person",
+                        "name": author
+                    },
+                    "datePublished": article.created_at || "",
+                    "dateModified": article.updated_at || article.created_at || "",
+                    "mainEntityOfPage": canonicalUrl,
+                    "image": [cover],
+                    "publisher": {
+                        "@type": "Organization",
+                        "name": "泥板书 Nibanshu"
+                    }
+                },
+                {
+                    "@type": "BreadcrumbList",
+                    "itemListElement": breadcrumbItems
+                }
+            ]
+        };
+
+        let ldEl = document.getElementById("articleJsonLd");
+        if (!ldEl) {
+            ldEl = document.createElement("script");
+            ldEl.type = "application/ld+json";
+            ldEl.id = "articleJsonLd";
+            document.head.appendChild(ldEl);
+        }
+        ldEl.textContent = JSON.stringify(ldData);
+    }
+
+    // 全局工具：获取请求头（带Token）
+    function getAuthHeaders() {
+        const token = localStorage.getItem("token");
+        return token ? {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+        } : {};
+    }
+
+    
+
+    // 获取URL中的文章ID
+    function getArticleId() {
+        const params = new URLSearchParams(window.location.search);
+        return params.get("id");
+    }
+
+    function showActionTip(message, level = "info") {
+        let el = document.getElementById("actionTip");
+        if (!el) {
+            el = document.createElement("div");
+            el.id = "actionTip";
+            el.style.position = "fixed";
+            el.style.right = "16px";
+            el.style.bottom = "16px";
+            el.style.zIndex = "1080";
+            el.style.maxWidth = "320px";
+            el.style.padding = "10px 12px";
+            el.style.border = "1px solid #ddd";
+            el.style.background = "#fff";
+            el.style.color = "#111";
+            el.style.fontSize = "13px";
+            el.style.boxShadow = "0 4px 14px rgba(0,0,0,0.08)";
+            el.style.display = "none";
+            document.body.appendChild(el);
+        }
+        el.innerText = message || "";
+        el.style.borderColor = level === "error" ? "#adb5bd" : (level === "success" ? "#198754" : "#ddd");
+        el.style.display = "block";
+        clearTimeout(showActionTip._timer);
+        showActionTip._timer = setTimeout(() => {
+            if (el) el.style.display = "none";
+        }, 2200);
+    }
+
+    function updateFeedbackUI(myReaction) {
+        const wrap = document.getElementById("feedbackButtons");
+        if (!wrap) return;
+        const buttons = wrap.querySelectorAll("button[data-reaction]");
+        buttons.forEach((btn) => {
+            const reaction = btn.getAttribute("data-reaction");
+            btn.classList.remove("btn-dark", "text-white");
+            btn.classList.add("btn-outline-dark");
+            if (reaction === myReaction) {
+                btn.classList.remove("btn-outline-dark");
+                btn.classList.add("btn-dark", "text-white");
+            }
+        });
+    }
+
+    async function loadFeedbackSummary(articleId) {
+        try {
+            const res = await fetch(`/api/v1/articles/${articleId}/feedback/summary`);
+            const result = await res.json();
+            const data = result.data || {};
+            document.getElementById("countInspired").innerText = data.inspired || 0;
+            document.getElementById("countReread").innerText = data.reread || 0;
+            document.getElementById("countThinking").innerText = data.thinking || 0;
+        } catch (e) {
+            console.error("反馈统计加载失败", e);
+        }
+    }
+
+    async function loadMyFeedback(articleId) {
+        if (!localStorage.getItem("token")) return;
+        try {
+            const res = await fetch(`/api/v1/articles/${articleId}/feedback/me`, {
+                headers: getAuthHeaders()
+            });
+            const result = await res.json();
+            const myReaction = result.data?.reaction || null;
+            updateFeedbackUI(myReaction);
+        } catch (e) {
+            console.error("我的反馈加载失败", e);
+        }
+    }
+
+    async function submitFeedback(articleId, reaction) {
+        if (!localStorage.getItem("token")) {
+            showActionTip("请先登录后再提交反馈", "info");
+            location.href = loginUrlWithNext();
+            return;
+        }
+        try {
+            const res = await fetch(`/api/v1/articles/${articleId}/feedback`, {
+                method: "POST",
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ reaction })
+            });
+            const result = await res.json();
+            if (!res.ok) {
+                throw new Error(result.detail || result.msg || "提交失败");
+            }
+            updateFeedbackUI(reaction);
+            await loadFeedbackSummary(articleId);
+            showActionTip("反馈已提交", "success");
+        } catch (e) {
+            showActionTip(e.message || "反馈失败，请稍后重试", "error");
+        }
+    }
+
+    async function loadMyNote(articleId) {
+        const noteInput = document.getElementById("noteInput");
+        const noteUpdatedAt = document.getElementById("noteUpdatedAt");
+        if (!noteInput || !noteUpdatedAt) return;
+
+        if (!localStorage.getItem("token")) {
+            noteInput.disabled = true;
+            noteInput.placeholder = "登录后可记录私有思考笔记";
+            noteUpdatedAt.innerText = "未登录";
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/v1/articles/${articleId}/note/me`, {
+                headers: getAuthHeaders()
+            });
+            const result = await res.json();
+            const data = result.data || {};
+            noteInput.value = data.content || "";
+            noteUpdatedAt.innerText = data.updated_at
+                ? `上次更新：${String(data.updated_at).replace("T", " ").slice(0, 19)}`
+                : "";
+        } catch (e) {
+            console.error("加载笔记失败", e);
+            noteUpdatedAt.innerText = "笔记加载失败";
+        }
+    }
+
+    async function saveMyNote(articleId) {
+        const noteInput = document.getElementById("noteInput");
+        const noteUpdatedAt = document.getElementById("noteUpdatedAt");
+        const saveBtn = document.getElementById("saveNoteBtn");
+        if (!noteInput || !noteUpdatedAt || !saveBtn) return;
+
+        if (!localStorage.getItem("token")) {
+            showActionTip("请先登录后再保存笔记", "info");
+            location.href = loginUrlWithNext("#note");
+            return;
+        }
+
+        const content = (noteInput.value || "").trim();
+        if (!content) {
+            showActionTip("笔记内容不能为空", "error");
+            return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.innerText = "保存中...";
+        try {
+            const res = await fetch(`/api/v1/articles/${articleId}/note`, {
+                method: "PUT",
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ content })
+            });
+            const result = await res.json();
+            if (!res.ok) {
+                throw new Error(result.detail || result.msg || "保存失败");
+            }
+            noteUpdatedAt.innerText = `上次更新：${new Date().toISOString().replace("T", " ").slice(0, 19)}`;
+            showActionTip("笔记已保存", "success");
+        } catch (e) {
+            showActionTip(e.message || "保存失败，请稍后重试", "error");
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.innerText = "保存笔记";
+        }
+    }
+
+    // 加载文章详情
+    async function loadArticleDetail() {
+        const articleId = getArticleId();
+        if (!articleId) {
+            document.getElementById("articleTitle").innerText = "文章不存在";
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/v1/articles/${articleId}`, { headers: getAuthHeaders() });
+            const result = await res.json();
+            const article = result.data || {};
+
+            // 填充数据
+            document.getElementById("articleTitle").innerText = article.title || "无标题";
+            const authorNameEl = document.getElementById("authorName");
+            const authorName = article.nickname || "佚名";
+            authorNameEl.innerHTML = article.user_id
+                ? `<a href="/article_author?id=${article.user_id}" class="text-decoration-none text-dark">${authorName}</a>`
+                : authorName;
+            document.getElementById("createTime").innerText = article.created_at?.split("T")[0] || "";
+            document.getElementById("wordCount").innerText = article.content?.length || 0;
+            document.getElementById("viewCount").innerText = article.view_count || 0;
+            const catEl = document.getElementById("articleCategory");
+            const cat = article.category;
+            if (catEl) {
+                if (cat && cat.name) {
+                    const slug = (cat.slug || "").trim();
+                    const catLabel = formatCategoryDisplayName(cat.name);
+                    if (slug) {
+                        catEl.innerHTML = `<a href="/tag/${encodeURIComponent(slug)}" class="text-decoration-none text-dark border-bottom border-dark">#${catLabel}</a>`;
+                    } else {
+                        catEl.innerHTML = `<span class="text-dark">#${catLabel}</span>`;
+                    }
+                } else {
+                    catEl.innerHTML = '<span class="text-muted">未分类</span>';
+                }
+            }
+            document.getElementById("articleContent").innerHTML = article.content || "暂无内容";
+
+            // 动态设置文章封面背景图
+            const articleContainer = document.querySelector('.article-container');
+            const defaultCover = '/static/images/niban-001.jpg';
+            articleContainer.style.backgroundImage = `url(${article.cover || defaultCover})`;
+
+            // SEO 填充（canonical + OG + Twitter + JSON-LD）
+            updateSeoMeta(article, articleId);
+            // 初始化收藏状态（刷新自动显示）
+            await initCollectStatus(articleId);
+            await loadFeedbackSummary(articleId);
+            await loadMyFeedback(articleId);
+            await loadMyNote(articleId);
+            await loadRelatedArticles(articleId);
+            maybeFocusNoteAfterLoad();
+
+            // 记录浏览历史（仅登录用户）
+            const token = localStorage.getItem("token");
+            if (token) {
+                try {
+                    await fetch(`/api/v1/histories/${articleId}`, {
+                        method: "POST",
+                        headers: getAuthHeaders()
+                    });
+                } catch (e) {
+                    console.error("添加浏览历史失败", e);
+                }
+            }
+
+        } catch (e) {
+            document.getElementById("articleContent").innerText = "文章加载失败";
+            console.error("加载失败", e);
+        }
+    }
+
+    async function loadRelatedArticles(articleId) {
+        const relatedWrap = document.getElementById("relatedArticles");
+        if (!relatedWrap) return;
+        relatedWrap.innerHTML = '<div class="col-12 text-muted">相关推荐加载中...</div>';
+        try {
+            const res = await fetch(`/api/v1/articles/${articleId}/related?limit=4`);
+            const result = await res.json();
+            const list = result.data || [];
+            if (!list.length) {
+                relatedWrap.innerHTML = '<div class="col-12 text-muted">暂无相关推荐，可先浏览该作者的其他文章。</div>';
+                return;
+            }
+            relatedWrap.innerHTML = "";
+            list.forEach((art) => {
+                const cover = art.cover || "/static/images/niban-001.jpg";
+                const date = art.created_at ? String(art.created_at).split("T")[0] : "";
+                const desc = art.summary || (art.content ? String(art.content).substring(0, 80) + "..." : "");
+                const rs = art.related_reason;
+                const catSlug = (art.category && art.category.slug) ? String(art.category.slug).trim() : "";
+                let reasonHtml = "";
+                if (rs === "same_author") {
+                    reasonHtml = '<span class="badge rounded-pill bg-light text-dark border mb-1">同作者</span>';
+                } else if (rs === "same_category") {
+                    if (catSlug) {
+                        const tagUrl = `/tag/${encodeURIComponent(catSlug)}`;
+                        reasonHtml = `<a href="${tagUrl}" class="badge rounded-pill bg-light text-dark border mb-1 text-decoration-none">同主题 · 看该主题全部</a>`;
+                    } else {
+                        reasonHtml = '<span class="badge rounded-pill bg-light text-dark border mb-1">同主题</span>';
+                    }
+                }
+                const col = document.createElement("div");
+                col.className = "col-12 col-md-6";
+                col.innerHTML = `
+                    <div class="card border-0 shadow-none h-100 overflow-hidden mb-2" style="border-radius:0;">
+                        <a href="/article_detail?id=${art.id}" style="text-decoration:none;">
+                            <div style="position: relative; width: 100%; padding-top: 50%; overflow: hidden;">
+                                <img src="${cover}" alt="封面" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;">
+                                <div class="position-absolute p-4 w-100" style="left:0; top:0;">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">${reasonHtml}</div>
+                                    <h2 class="text-dark mb-4">${art.title || "无标题"}</h2>
+                                    <hr class="border-dark border-1 w-100 mb-3">
+                                    <p class="light-text text-dark mb-0">${desc}</p>
+                                </div>
+                            </div>
+                        </a>
+                        <div class="mt-3 mb-0 p-0">
+                            <a href="/article_detail?id=${art.id}" class="light-text text-dark mb-3">${art.seo_keywords || "泥板书"}</a>
+                            <div class="d-flex light-text justify-content-end mb-0">${art.nickname || "佚名"} · ${date}</div>
+                        </div>
+                    </div>
+                `;
+                relatedWrap.appendChild(col);
+            });
+        } catch (e) {
+            console.error("相关推荐加载失败", e);
+            relatedWrap.innerHTML = '<div class="col-12 text-muted">相关推荐加载失败，请稍后重试。</div>';
+        }
+    }
+
+    // ========== 新增：初始化收藏状态（刷新页面自动判断是否已收藏） ==========
+async function initCollectStatus(articleId) {
+  try {
+    // 请求后端：查询当前用户是否收藏了这篇文章
+    const res = await fetch(`/api/v1/collects/check/${articleId}`, {
+      headers: getAuthHeaders()
+    });
+    const result = await res.json();
+
+    if (result.data?.collected) {
+      // 已收藏 → 设置黑底白字 + 已收藏
+      likeBtn.classList.remove('btn-light');
+      likeBtn.classList.add('btn-dark', 'text-white');
+      likeBtn.textContent = '已收藏';
+    }
+  } catch (e) {
+    // 异常不处理，保持默认状态
+  }
+}
+
+    // ===================== 收藏功能（刷新保持状态 + 无矛盾） =====================
+const likeBtn = document.getElementById('likeBtn');
+let isCollecting = false;
+
+likeBtn.addEventListener('click', async function(){
+    // 未登录拦截
+    if(!localStorage.getItem("token")){
+        await uiAlert("请先登录");
+        location.href = loginUrlWithNext();
+        return;
+    }
+    // 防重复点击
+    if(isCollecting) return;
+
+    const articleId = getArticleId();
+    isCollecting = true;
+    this.disabled = true;
+
+    try {
+        // 判断当前是否已收藏
+        const isCollected = this.classList.contains('btn-dark');
+
+        if(isCollected){
+            // 已收藏 → 点击：取消收藏
+            await fetch(`/api/v1/collects/${articleId}`, {
+                method: "DELETE",
+                headers: getAuthHeaders()
+            });
+            // 恢复样式：白底 + 常规文字
+            this.classList.remove('btn-dark', 'text-white');
+            this.classList.add('btn-light');
+            this.textContent = '收藏';
+        }else{
+            // 未收藏 → 点击：添加收藏
+            await fetch(`/api/v1/collects/${articleId}`, {
+                method: "POST",
+                headers: getAuthHeaders()
+            });
+            // 切换样式：黑底 + 白字
+            this.classList.remove('btn-light');
+            this.classList.add('btn-dark', 'text-white');
+            this.textContent = '已收藏';
+        }
+    } catch (e) {
+        await uiAlert("操作失败，请重试");
+    } finally {
+        isCollecting = false;
+        this.disabled = false;
+    }
+});
+
+    // 举报功能
+    const reportBtn = document.getElementById('reportBtn');
+    reportBtn.addEventListener('click', async function(){
+        if(!localStorage.getItem("token")){
+            await uiAlert("请先登录");
+            location.href = loginUrlWithNext();
+            return;
+        }
+
+        const articleId = getArticleId();
+        const reasonText = prompt("请输入举报类型：垃圾内容 / 色情 / 暴力 / 侵权 / 其他", "垃圾内容");
+        if (!reasonText) return;
+        const reason = reasonText.trim();
+        const validReasons = ["垃圾内容", "色情", "暴力", "侵权", "其他"];
+        if (!validReasons.includes(reason)) {
+            await uiAlert("举报类型无效，请输入：垃圾内容 / 色情 / 暴力 / 侵权 / 其他");
+            return;
+        }
+        const content = prompt("补充说明（可选）：", "") || "";
+
+        try {
+            const res = await fetch("/api/v1/reports/", {
+                method: "POST",
+                headers: getAuthHeaders(),
+                body: JSON.stringify({
+                    article_id: Number(articleId),
+                    reason: reason,
+                    content: content
+                })
+            });
+            const result = await res.json();
+            if (!res.ok) {
+                throw new Error(result.detail || result.msg || "举报失败");
+            }
+            await uiAlert("举报已提交，我们将尽快处理");
+            this.textContent = "已举报";
+            this.disabled = true;
+        } catch (e) {
+            console.error("举报失败", e);
+            await uiAlert(e.message || "举报失败，请稍后重试");
+        }
+    });
+
+    // 页面初始化
+    document.addEventListener('DOMContentLoaded', function () {
+        initCommonNav();
+        bindQuickNoteButton();
+        if (window.MonetizationSlots) {
+            window.MonetizationSlots.renderAllSlots();
+        }
+        loadArticleDetail();
+        const wrap = document.getElementById("feedbackButtons");
+        if (wrap) {
+            wrap.addEventListener("click", (e) => {
+                const target = e.target.closest("button[data-reaction]");
+                if (!target) return;
+                const articleId = getArticleId();
+                if (!articleId) return;
+                const reaction = target.getAttribute("data-reaction");
+                submitFeedback(articleId, reaction);
+            });
+        }
+        const saveBtn = document.getElementById("saveNoteBtn");
+        if (saveBtn) {
+            saveBtn.addEventListener("click", () => {
+                const articleId = getArticleId();
+                if (!articleId) return;
+                saveMyNote(articleId);
+            });
+        }
+        const btnNoteToPublish = document.getElementById("btnNoteToPublish");
+        if (btnNoteToPublish) {
+            btnNoteToPublish.addEventListener("click", () => {
+                void createReadingReflectionArticle();
+            });
+        }
+    });
+</script>
+</body>
+</html>

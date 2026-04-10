@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<!--
+ * @file        泥板书 Nibanshu - 首页
+ * @desc        图文内容创作与发布平台首页，包含导航、分类筛选、瀑布流文章列表
+ * @author      泥板书开发团队
+ * @date        2026-04-06
+ * @update      2026-04-06 适配FastAPI分页接口 + 瀑布流加载
+ * @framework   Bootstrap 5.3.2
+ * @interface   /api/v1/categories/        获取分类列表
+ *              /api/v1/articles/featured 首页精选
+ *              /api/v1/articles/        新内容列表（exclude_featured 等）
+ *              M1 规则与配置说明见 docs（如 PHASE1_ACCEPTANCE_CHECKLIST §A）、app/core/config.py
+ * @storage     localStorage.token    用户登录凭证
+-->
+<html lang="zh-CN">
+<head>
+    <!-- 基础字符编码与视口设置 -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 禁用电话号码自动识别，避免样式错乱 -->
+    <meta name="format-detection" content="telephone=no">
+    <!-- 强制使用webkit内核渲染（兼容国产浏览器） -->
+    <meta name="renderer" content="webkit">
+    <!-- IE兼容模式设置 -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+
+    <!-- 页面SEO基础信息 -->
+    <title>泥板书 Nibanshu | 图文内容创作与发布平台</title>
+    <meta name="description"
+          content="泥板书 Nibanshu 是一个专注于图文创作、知识沉淀、内容分享的轻量级发布平台，支持文章创作、图文展示、分类管理与标签化内容。">
+    <meta name="keywords" content="泥板书,Nibanshu,图文创作,内容发布,文章管理,知识分享,富文本,MudPlate">
+    <meta name="author" content="泥板书 Nibanshu">
+    <link rel="canonical" href="/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="泥板书 Nibanshu | 图文内容创作与发布平台">
+    <meta property="og:description" content="泥板书 Nibanshu 是一个专注于图文创作、知识沉淀、内容分享的轻量级发布平台，支持文章创作、图文展示、分类管理与标签化内容。">
+    <meta property="og:url" content="/">
+    <meta property="og:site_name" content="泥板书 Nibanshu">
+    <meta property="og:image" content="/static/images/niban-001.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="泥板书 Nibanshu | 图文内容创作与发布平台">
+    <meta name="twitter:description" content="泥板书 Nibanshu 是一个专注于图文创作、知识沉淀、内容分享的轻量级发布平台，支持文章创作、图文展示、分类管理与标签化内容。">
+    <meta name="twitter:image" content="/static/images/niban-001.jpg">
+    <script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+  {"@type":"Organization","name":"泥板书 Nibanshu","url":"/"},
+  {"@type":"WebSite","name":"泥板书 Nibanshu","url":"/"}
+]}
+    </script>
+
+    <!-- 外部样式资源引入 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/common.css">
+    <link rel="stylesheet" href="/static/css/index.css">
+
+    <!-- 全局样式与变量定义 -->
+    <style>
+        /* CSS全局变量：统一管理过渡、颜色、边框 */
+        :root {
+            --transition-all: all 0.2s ease;
+            --color-black: #000;
+            --color-muted: #6c757d;
+            --border-base: #f1f1f1;
+        }
+
+        /* 全局样式重置：清除默认内外边距，统一盒模型 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* 页面滚动与溢出控制 */
+        html {
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* 页面基础字体与排版样式 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            background-color: #fff;
+            line-height: 1.6;
+            font-weight: 340;
+            color: var(--color-black);
+            overflow-x: hidden;
+        }
+
+        /* 链接默认样式重置 */
+        a {
+            text-decoration: none;
+            color: inherit;
+            transition: var(--transition-all);
+        }
+
+        /* 图片自适应样式 */
+        img {
+            max-width: 100%;
+            vertical-align: middle;
+        }
+
+        /* 列表样式重置 */
+        ul, ol {
+            list-style: none;
+        }
+
+        /* 按钮基础样式重置 */
+        button {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        /* 顶部占位条：配合侧边栏固定定位 */
+        .page-top-bar {
+            height: 36px;
+            background-color: #fff;
+            width: 100%;
+        }
+
+        /* 桌面端侧边栏：固定定位 */
+        .sidebar {
+            position: fixed;
+            top: 36px;
+            left: 0;
+            bottom: 0;
+            width: 300px;
+            background-color: #fff;
+            z-index: 99;
+        }
+
+        /* 侧边栏内容内边距 */
+        .sidebar-inner {
+            padding-left: 72px;
+            padding-top: 72px;
+        }
+
+        /* 侧边栏底部版权/声明文字 */
+        .sidebar-bottom-text {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding-left: 72px;
+        }
+
+        /* 导航链接hover动画 */
+        .nav-link-hover {
+            transition: var(--transition-all);
+        }
+        .nav-link-hover:hover {
+            font-weight: 600;
+            transform: translateX(2px);
+            opacity: 1;
+        }
+
+        /* 主体内容区域：左侧避开侧边栏（与 common.css 一致，剩余宽度避免与侧栏叠层） */
+        .main-content {
+            margin-left: 300px;
+            min-height: 100vh;
+            padding: 90px 20px 20px 20px;
+            width: calc(100% - 300px);
+            max-width: none;
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+
+        /* 移动端响应式样式：<992px */
+        @media (max-width: 991.98px) {
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+                width: 100%;
+                max-width: 100%;
+            }
+            body {
+                padding-top: 70px;
+            }
+            .navbar {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+
+            /* 移动端顶部导航：默认隐藏，上滑显示 */
+            .sticky-mobile-nav {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                z-index: 999;
+                background-color: #fff;
+                transform: translateY(-100%);
+                transition: transform 0.3s ease;
+            }
+            .sticky-mobile-nav.show {
+                transform: translateY(0);
+            }
+
+            /* 移动端汉堡按钮样式 */
+            .fp-hamburger {
+                width: 24px;
+                height: 24px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 5px;
+                border: none;
+                background: transparent;
+                padding: 0;
+                cursor: pointer;
+            }
+            .fp-hamburger span {
+                width: 100%;
+                height: 2px;
+                background-color: #000;
+                transition: all 0.3s ease;
+            }
+            #navbarMobileMenu .nav-link {
+                padding-top: 16px;
+            }
+        }
+
+        /* 分类标签按钮样式 */
+        .category-link {
+            transition: var(--transition-all);
+            font-weight: 340;
+            white-space: nowrap;
+            display: inline-block;
+            padding: 0;
+            margin: 0;
+        }
+        .category-link:hover {
+            font-weight: 600;
+            transform: translateX(2px);
+        }
+
+        /* 分类筛选容器布局 */
+        #categoryFilterArea {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: center;
+            max-width: 100%;
+        }
+
+        /* 文章卡片基础样式 */
+        .article-card {
+            border-radius: 0;
+            border: none;
+            box-shadow: none;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        /* 文章封面图容器：等比例缩放 */
+        .article-card-img-container {
+            position: relative;
+            width: 100%;
+            padding-top: 50%;
+            overflow: hidden;
+        }
+        .article-card-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 加载更多提示样式 */
+        .load-more {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- 桌面端侧边栏导航（lg以上屏幕显示） -->
+<nav class="sidebar d-none d-lg-block">
+    <div class="sidebar-inner">
+        <!-- 平台Logo -->
+        <a href="/" class="text-dark text-decoration-none">
+            <h4 class="mb-5 fw-bold">泥板书</h4>
+        </a>
+        <!-- 功能菜单 -->
+        <div class="d-flex flex-column gap-3 fs-6">
+            <a href="/me" class="nav-link-hover" id="loginStatus">我的泥板书</a>
+            <a href="/collect" class="nav-link-hover">收藏</a>
+            <a href="/history" class="nav-link-hover">历史记录</a>
+            <div class="py-2"></div>
+            <a href="/publish" class="nav-link-hover">刻写泥板书</a>
+            <!-- 底部版权信息 -->
+            <div class="sidebar-bottom-text mb-5 text-start">
+                <p class="mb-1"><a href="/sponsor" class="text-muted text-decoration-none">赞助与合作</a></p>
+                <p class="mb-1"><a href="/complaint" class="text-muted text-decoration-none">侵权投诉</a></p>
+                <p class="mb-1"><a href="/cookie-policy" class="text-muted text-decoration-none">Cookie政策</a></p>
+                <p class="text-muted">©2026-2031 泥板书</p>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- 移动端顶部导航（lg以下屏幕显示） -->
+<nav class="navbar navbar-light bg-white d-lg-none py-3 sticky-mobile-nav">
+    <div class="container-fluid px-0 border-bottom pb-3 align-items-center">
+        <a href="/" class="navbar-brand text-dark fs-4 fw-bold mb-0">泥板书</a>
+        <button class="fp-hamburger" type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#navbarMobileMenu"
+                aria-expanded="false"
+                aria-label="切换导航">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <!-- 移动端折叠菜单 -->
+        <div class="collapse navbar-collapse" id="navbarMobileMenu">
+            <ul class="navbar-nav">
+                <li class="nav-item">
+                    <a class="nav-link text-dark text-decoration-none nav-link-hover" href="/me" id="loginStatusMobile">我的泥板书</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark text-decoration-none nav-link-hover" href="/collect">收藏</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark text-decoration-none nav-link-hover" href="/history">历史记录</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-dark text-decoration-none nav-link-hover" href="/publish">刻写泥板书</a>
+                </li>
+            </ul>
+            <div class="text-end">
+                <p class="mb-1 mt-3"><a class="text-muted text-decoration-none" href="/sponsor">赞助与合作</a></p>
+                <p class="mb-1"><a class="text-muted text-decoration-none" href="/complaint">侵权投诉</a></p>
+                <p class="mb-1"><a class="text-muted text-decoration-none" href="/cookie-policy">Cookie政策</a></p>
+                <p class="text-muted">©2026-2031 泥板书</p>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- 页面主体内容区域 -->
+<main class="main-content">
+    <article class="container-fluid">
+        <!-- 平台标题与介绍 -->
+        <h1 class="mb-5 fw-bold">把我们的人生智慧，刻成泥板书</h1>
+        <p class="light-text mb-3">
+            泥板书是指古代西亚地区一种文字记录。因书写在粘土板上，故名。初为两河流域苏美尔人采用，后扩展到伊朗高原以西广大区域。为古苏美尔、阿卡德、巴比伦、亚述、赫梯和波斯等地文字遗产。</p>
+        <p class="light-text mb-3">1000年以后，人们挖掘出了一套泥板书，里面记录着他的人生智慧，上面写着...</p>
+        <form class="mb-4" action="/search" method="get" role="search">
+            <label class="form-label small text-muted mb-2" for="homeSearchInput">搜索公开文章</label>
+            <div class="input-group">
+                <input type="search" class="form-control" name="q" id="homeSearchInput" placeholder="输入关键词，查找感兴趣的主题与文章" maxlength="100" autocomplete="off">
+                <button type="submit" class="btn btn-dark">搜索</button>
+            </div>
+        </form>
+        <hr class="my-2 border-dark border-1 mb-4">
+
+        <!-- 商业位示例：home_top_banner（后台启用后显示；默认隐藏不占版） -->
+        <div data-ad-slot="home_top_banner" class="mb-4" style="display:none;" aria-label="商业位示例-首页顶部横幅"></div>
+
+        <!-- 文章分类筛选区域 -->
+        <div class="mb-4 d-flex flex-wrap gap-4 align-items-center">
+            <button class="category-link nav-link-hover" type="button" onclick="loadFeatured(null); loadArticles(true);">全部</button>
+            <!-- 后端动态渲染分类标签 -->
+            <div class="gap-4" id="categoryFilterArea"></div>
+        </div>
+
+        <!-- 精选区：/api/v1/articles/featured（M1 规则为项目说明，见文档与 config，不放在首页正文） -->
+        <section class="mb-5" id="featuredSection" aria-label="精选">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h5 fw-bold mb-0">精选</h2>
+                <div class="d-none" id="featuredToggleWrap">
+                    <button class="btn btn-sm btn-outline-dark" id="featuredToggleBtn" type="button">查看更多精选</button>
+                </div>
+            </div>
+            <div class="row g-3" id="featuredList"></div>
+            <p class="light-text small text-muted mt-2 mb-0 d-none" id="featuredEmpty">暂无精选内容</p>
+        </section>
+
+        <h2 class="h5 fw-bold mb-3">新内容</h2>
+        <!-- 商业位示例：home_feed_inline_1（信息流列表上方；后台启用后显示） -->
+        <div data-ad-slot="home_feed_inline_1" class="mb-4" style="display:none;" aria-label="商业位示例-首页信息流插入"></div>
+        <!-- 文章列表容器：后端数据动态渲染 -->
+        <div class="row g-4 " id="articleList"></div>
+        <!-- 加载更多提示 -->
+        <div class="load-more" id="loadMore">加载中...</div>
+    </article>
+</main>
+
+<!-- JS脚本 -->
+<!-- Bootstrap 依赖 -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/ui_modal.js"></script>
+<script src="/static/js/monetization.js"></script>
+
+<script>
+
+    // 检查用户登录状态
+    // 从localStorage获取token判断是否登录，动态修改导航文字与链接
+    // 未登录用户访问权限页面自动跳转登录
+    async function checkLoginStatus() {
+        try {
+            // 从本地存储获取用户token
+            const token = localStorage.getItem("token");
+            const isLogin = !!token;
+
+            // 根据登录状态切换展示文字与跳转链接
+            const text = isLogin ? "我的泥板书" : "登录";
+            const link = isLogin ? "/me" : "/login";
+
+            // 桌面端&移动端登录状态按钮更新
+            const el = document.getElementById("loginStatus");
+            const elMobile = document.getElementById("loginStatusMobile");
+
+            if (el) { el.innerText = text; el.href = link; }
+            if (elMobile) { elMobile.innerText = text; el.href = link; }
+
+            // 需要登录权限的页面路径
+            const authPaths = ["/me", "/collect", "/history", "/publish"];
+            // 未登录访问权限页 → 提示并跳转登录
+            if (!isLogin && authPaths.includes(window.location.pathname)) {
+                await uiAlert("请先登录");
+                location.href = "/login";
+            }
+        } catch (e) {
+            console.error("登录状态异常", e);
+        }
+    }
+
+    // 初始化移动端导航栏交互
+    // 下滑隐藏导航，上滑显示导航，滚动时自动关闭菜单
+    function initMobileNav() {
+        let lastScrollTop = 0;
+        const mobileNav = document.querySelector('.sticky-mobile-nav');
+        const mobileMenu = document.getElementById('navbarMobileMenu');
+        if (!mobileNav || !mobileMenu) return;
+
+        mobileNav.classList.add('show');
+        try {
+            const bsCollapse = new bootstrap.Collapse(mobileMenu, { toggle: false });
+            window.addEventListener('scroll', () => {
+                const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+                bsCollapse.hide();
+                if (scrollTop < lastScrollTop && scrollTop > 50) {
+                    mobileNav.classList.add('show');
+                } else if (scrollTop > lastScrollTop) {
+                    mobileNav.classList.remove('show');
+                }
+                lastScrollTop = scrollTop;
+            });
+        } catch (e) {}
+    }
+
+    // 分页全局变量
+    let currentPage = 1;
+    const pageSize = 10;
+    let isLoading = false;
+    let hasMore = true;
+    let currentCategoryId = null;
+    let featuredExpanded = false;
+    let featuredCache = [];
+    const FEATURED_PREVIEW_COUNT = 2;
+
+    function renderFeaturedList() {
+        const featuredListEl = document.getElementById('featuredList');
+        const toggleWrap = document.getElementById('featuredToggleWrap');
+        const toggleBtn = document.getElementById('featuredToggleBtn');
+        if (!featuredListEl) return;
+
+        const list = featuredExpanded ? featuredCache : featuredCache.slice(0, FEATURED_PREVIEW_COUNT);
+        featuredListEl.innerHTML = "";
+        list.forEach(art => {
+            const col = document.createElement('div');
+            col.className = 'col-12 col-md-6';
+            const cover = art.cover || '/static/images/niban-001.jpg';
+            const date = art.created_at ? art.created_at.split('T')[0] : '';
+            const desc = art.summary || (art.content ? art.content.substring(0, 80) + '...' : '');
+            col.innerHTML = `
+<div class="card border-0 shadow-none h-100 overflow-hidden mb-2" style="border-radius:0;">
+    <a href="/article_detail?id=${art.id}" style="text-decoration:none;">
+        <div style="position: relative; width: 100%; padding-top: 50%; overflow: hidden;">
+            <img src="${cover}" alt="封面" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;">
+            <div class="position-absolute p-4 w-100" style="left:0; top:0;">
+                <h2 class="text-dark mb-5">${art.title || "无标题"}</h2>
+                <hr class="border-dark border-1 w-100 mb-4">
+                <p class="light-text text-dark">${desc}</p>
+            </div>
+        </div>
+    </a>
+    <div class="mt-3 mb-0 p-0">
+        <a href="/article_detail?id=${art.id}" class="light-text text-dark mb-3">${art.seo_keywords || '泥板书'}</a>
+        <div class="d-flex light-text justify-content-end mb-0">${art.nickname || '佚名'} · ${date}</div>
+    </div>
+</div>`;
+            featuredListEl.appendChild(col);
+        });
+
+        if (toggleWrap && toggleBtn) {
+            const canToggle = featuredCache.length > FEATURED_PREVIEW_COUNT;
+            toggleWrap.classList.toggle('d-none', !canToggle);
+            toggleBtn.innerText = featuredExpanded ? '收起精选' : '查看更多精选';
+        }
+    }
+
+    /** 首页精选条（与下方列表去重：列表请求 exclude_featured=true） */
+    async function loadFeatured(categoryId = null) {
+        const featuredListEl = document.getElementById('featuredList');
+        const emptyEl = document.getElementById('featuredEmpty');
+        if (!featuredListEl) return;
+        featuredListEl.innerHTML = '';
+        if (emptyEl) {
+            emptyEl.classList.add('d-none');
+        }
+        try {
+            let url = '/api/v1/articles/featured?limit=4';
+            if (categoryId) {
+                url += `&category_id=${categoryId}`;
+            }
+            const res = await fetch(url);
+            if (!res.ok) return;
+            const result = await res.json();
+            const items = result.data || [];
+            featuredCache = items;
+            if (!items.length) {
+                if (emptyEl) emptyEl.classList.remove('d-none');
+                const toggleWrap = document.getElementById('featuredToggleWrap');
+                if (toggleWrap) toggleWrap.classList.add('d-none');
+                return;
+            }
+            renderFeaturedList();
+        } catch (e) {
+            console.error('精选加载失败', e);
+        }
+    }
+
+    // 加载全部分类数据
+    // 调用接口：/api/v1/categories/
+    // 渲染分类标签按钮，点击可筛选对应分类文章
+    async function loadCategories() {
+        try {
+            const res = await fetch("/api/v1/categories/");
+            if (!res.ok) return;
+            const result = await res.json();
+            // 后端返回数据结构 { data: [ {id, name}, ... ] }
+            const categories = result.data || [];
+
+            const categoryArea = document.getElementById("categoryFilterArea");
+            categoryArea.innerHTML = '';
+
+            // 动态生成分类按钮
+            categories.forEach(category => {
+                const btn = document.createElement("button");
+                btn.className = "category-link nav-link-hover";
+                btn.type = "button";
+                btn.innerText = category.name;
+                btn.onclick = () => {
+                    featuredExpanded = false;
+                    loadFeatured(category.id);
+                    loadArticles(true, category.id);
+                };
+                categoryArea.appendChild(btn);
+            });
+        } catch (e) {
+            console.error("标签加载失败", e);
+        }
+    }
+
+    // 初始化滚动监听（瀑布流核心）
+    function initScrollLoad() {
+        window.addEventListener('scroll', () => {
+            if (!hasMore || isLoading) return;
+
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            const windowHeight = window.innerHeight;
+            const documentHeight = document.documentElement.scrollHeight;
+
+            // 距离底部100px时加载下一页
+            if (scrollTop + windowHeight + 100 >= documentHeight) {
+                loadArticles(false);
+            }
+        });
+    }
+
+    // 加载文章列表数据（支持分页+分类筛选）
+    // 调用接口：/api/v1/articles/
+    // 支持参数：?page=1&page_size=10&category_id=xxx
+    // @param {boolean} reset - 是否重置（切换分类时使用）
+    // @param {number|null} categoryId - 分类ID
+    async function loadArticles(reset = false, categoryId = null) {
+        const loadMoreEl = document.getElementById('loadMore');
+        const articleListEl = document.getElementById('articleList');
+
+        // 防重复请求
+        if (isLoading) return;
+        // 无更多数据则停止加载
+        if (!hasMore && !reset) return;
+
+        // 重置逻辑（切换分类/点击全部）
+        if (reset) {
+            currentPage = 1;
+            hasMore = true;
+            currentCategoryId = categoryId;
+            articleListEl.innerHTML = '';
+        }
+
+        isLoading = true;
+        loadMoreEl.style.display = 'block';
+
+        try {
+            // 拼接接口参数（适配FastAPI后端）
+            let url = `/api/v1/articles/?page=${currentPage}&page_size=${pageSize}&exclude_featured=true&prioritize_new=true`;
+            if (currentCategoryId) {
+                url += `&category_id=${currentCategoryId}`;
+            }
+
+            const res = await fetch(url);
+            const result = await res.json();
+
+            // 适配FastAPI返回格式：data.list + data.total
+            const articles = result.data?.list || [];
+            const total = result.data?.total || 0;
+
+            // 精准判断是否还有更多数据
+            const loadedCount = (currentPage - 1) * pageSize + articles.length;
+            if (loadedCount >= total) {
+                hasMore = false;
+                loadMoreEl.innerText = '没有更多内容了';
+            } else {
+                currentPage++;
+                loadMoreEl.innerText = '加载中...';
+            }
+
+            // 渲染文章卡片
+            articles.forEach(art => {
+                const col = document.createElement("div");
+                col.className = "col-12 col-md-6";
+                // 封面图缺省图
+                const cover = art.cover || "/static/images/niban-001.jpg";
+                // 时间格式化：截取日期部分
+                const date = art.created_at ? art.created_at.split("T")[0] : "";
+                // 内容截取简介
+                const desc = art.summary || (art.content ? art.content.substring(0, 80) + "..." : "");
+
+                col.innerHTML = `
+<div class="card border-0 shadow-none h-100 overflow-hidden mb-2" style="border-radius:0;">
+    <a href="/article_detail?id=${art.id}" style="text-decoration:none;">
+        <div style="position: relative; width: 100%; padding-top: 50%; overflow: hidden;">
+            <img src="${cover}" alt="封面" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;">
+            <div class="position-absolute p-4 w-100" style="left:0; top:0;">
+                <h2 class="text-dark mb-5">${art.title}</h2>
+                <hr class="border-dark border-1 w-100 mb-4">
+                <p class="light-text text-dark">${desc}</p>
+            </div>
+        </div>
+    </a>
+    <div class="mt-3 mb-0 p-0">
+        <a href="/article_detail?id=${art.id}" class="light-text text-dark mb-3">${art.seo_keywords || '泥板书'}</a>
+        <div class="d-flex light-text justify-content-end mb-0">${art.nickname || '佚名'} · ${date}</div>
+    </div>
+</div>`;
+                articleListEl.appendChild(col);
+            });
+        } catch (e) {
+            console.error("文章加载失败", e);
+            loadMoreEl.innerText = '加载失败，请重试';
+        } finally {
+            isLoading = false;
+            // 无数据时隐藏加载提示
+            if (!hasMore) {
+                setTimeout(() => {
+                    loadMoreEl.style.display = 'none';
+                }, 1000);
+            }
+        }
+    }
+
+    // 页面DOM加载完成后初始化
+    // 执行顺序：登录状态 → 移动端导航 → 加载分类 → 精选/列表 → 滚动加载
+    document.addEventListener('DOMContentLoaded', function () {
+        const featuredToggleBtn = document.getElementById('featuredToggleBtn');
+        if (featuredToggleBtn) {
+            featuredToggleBtn.addEventListener('click', () => {
+                featuredExpanded = !featuredExpanded;
+                renderFeaturedList();
+            });
+        }
+        void checkLoginStatus();
+        initMobileNav();
+        loadCategories();
+        loadFeatured(null);
+        loadArticles(true);
+        initScrollLoad();
+        if (window.MonetizationSlots) {
+            void window.MonetizationSlots.renderAllSlots();
+        }
+    });
+</script>
+
+</body>
+</html>

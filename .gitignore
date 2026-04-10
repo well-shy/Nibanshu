@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Local env / secrets (templates *.example 仍纳入版本控制)
+.env
+.env.*
+!.env.example
+scripts/env.*.local
+
+# 运维脚本输出与 CI 本地产物（根目录 reports/ 不默认忽略，便于保留示例 JSON）
+artifacts/
+scripts/reports/
+*.log
+
+# IDE
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="description" content="泥板书作者主页">
+    <meta name="keywords" content="泥板书,作者主页,文章">
+    <meta name="author" content="泥板书 Nibanshu">
+    <link rel="canonical" href="">
+    <meta property="og:type" content="profile">
+    <meta property="og:title" content="">
+    <meta property="og:description" content="">
+    <meta property="og:image" content="">
+    <meta property="og:url" content="">
+    <meta property="og:site_name" content="泥板书 Nibanshu">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="">
+    <meta name="twitter:description" content="">
+    <meta name="twitter:image" content="">
+    <script id="authorJsonLd" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"ProfilePage","@id":"#profile-page","name":"泥板书作者主页"},{"@type":"Person","@id":"#person","name":"泥板书"},{"@type":"BreadcrumbList","itemListElement":[]}]}</script>
+    <title>作者主页 - 泥板书</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/common.css">
+    <link rel="stylesheet" href="/static/css/ui_tokens.css">
+</head>
+<body>
+<div id="nav-root"></div>
+<main class="main-content">
+    <article class="container-fluid">
+        <div data-ad-slot="author_top_banner" class="mb-4" style="display:none;" aria-label="商业位示例-作者页顶部横幅"></div>
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <img src="/static/images/avatar-001.jpg" alt="" class="rounded-circle"
+                 style="width:80px;height:80px;object-fit:cover;" id="authorAvatarShow">
+            <div>
+                <h5 class="fw-bold mb-1" id="authorName">作者主页</h5>
+                <p class="text-muted mb-0" id="authorBio">加载中...</p>
+            </div>
+        </div>
+
+        <div class="mb-2 pb-2 border-bottom d-flex justify-content-between align-items-center">
+            <h4 class="fw-bold mb-0">代表作</h4>
+            <span class="light-text">最近精选</span>
+        </div>
+        <div class="row g-4 mb-5" id="featuredWorks"></div>
+
+        <div class="mb-2 pb-2 border-bottom d-flex justify-content-between align-items-center">
+            <h4 class="fw-bold mb-0">最新公开文章</h4>
+            <span class="light-text">持续更新</span>
+        </div>
+        <form id="authorSearchForm" class="mb-3" role="search">
+            <div class="input-group">
+                <input id="authorSearchInput" type="search" class="form-control" placeholder="在该作者文章内搜索关键词" maxlength="100">
+                <button class="btn btn-dark" type="submit">筛选</button>
+            </div>
+        </form>
+        <p class="light-text mb-3" id="authorSearchMeta"></p>
+        <div class="row g-4" id="latestArticles"></div>
+        <div class="d-flex justify-content-between align-items-center mt-4 mb-2" id="authorPager" style="display:none;">
+            <button id="authorPrevBtn" class="btn btn-outline-dark btn-sm" type="button">上一页</button>
+            <span class="text-muted small" id="authorPageInfo"></span>
+            <button id="authorNextBtn" class="btn btn-outline-dark btn-sm" type="button">下一页</button>
+        </div>
+    </article>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/ui_modal.js"></script>
+<script src="/static/js/nav.js"></script>
+<script src="/static/js/monetization.js"></script>
+<script>
+    function authorAvatarSrc(author) {
+        const av = Math.min(8, Math.max(1, parseInt(author?.avatar, 10) || 1));
+        return `/static/images/avatar-${String(av).padStart(3, "0")}.jpg`;
+    }
+
+    function updateAuthorSeoMeta(author, authorId, keyword) {
+        const name = author?.nickname || "作者";
+        const bio = (author?.bio || "泥板书作者主页").trim();
+        const keywordText = String(keyword || "").trim();
+        const descPrefix = keywordText ? `作者“${name}”与“${keywordText}”相关的公开文章。` : bio;
+        const summary = descPrefix.length > 140 ? `${descPrefix.slice(0, 140)}...` : descPrefix;
+        const canonicalUrl = `${window.location.origin}/article_author?id=${authorId}`;
+        const homeUrl = `${window.location.origin}/`;
+        const cover = `${window.location.origin}${authorAvatarSrc(author)}`;
+
+        document.title = keywordText ? `${name} | 关键词：${keywordText} - 泥板书` : `${name} - 作者主页 - 泥板书`;
+        document.querySelector('meta[name="description"]').content = summary;
+        document.querySelector('meta[name="keywords"]').content = `${name},泥板书,作者主页`;
+        document.querySelector('meta[name="author"]').content = name;
+
+        const canonicalEl = document.querySelector('link[rel="canonical"]');
+        if (canonicalEl) canonicalEl.href = canonicalUrl;
+
+        const setMeta = (selector, value) => {
+            const el = document.querySelector(selector);
+            if (el) el.setAttribute("content", value || "");
+        };
+        setMeta('meta[property="og:title"]', `${name} - 泥板书作者主页`);
+        setMeta('meta[property="og:description"]', summary);
+        setMeta('meta[property="og:image"]', cover);
+        setMeta('meta[property="og:url"]', canonicalUrl);
+        setMeta('meta[name="twitter:title"]', `${name} - 泥板书作者主页`);
+        setMeta('meta[name="twitter:description"]', summary);
+        setMeta('meta[name="twitter:image"]', cover);
+
+        const jsonLdEl = document.getElementById("authorJsonLd");
+        if (jsonLdEl) {
+            const payload = {
+                "@context": "https://schema.org",
+                "@graph": [
+                    {
+                        "@type": "ProfilePage",
+                        "@id": `${canonicalUrl}#profile-page`,
+                        "url": canonicalUrl,
+                        "name": `${name} - 作者主页 - 泥板书`,
+                        "inLanguage": "zh-CN",
+                        "description": summary,
+                        "mainEntity": {
+                            "@id": `${canonicalUrl}#person`
+                        }
+                    },
+                    {
+                        "@type": "Person",
+                        "@id": `${canonicalUrl}#person`,
+                        "name": name,
+                        "description": bio,
+                        "url": canonicalUrl,
+                        "image": cover
+                    },
+                    {
+                        "@type": "BreadcrumbList",
+                        "itemListElement": [
+                            {
+                                "@type": "ListItem",
+                                "position": 1,
+                                "name": "首页",
+                                "item": homeUrl
+                            },
+                            {
+                                "@type": "ListItem",
+                                "position": 2,
+                                "name": name,
+                                "item": canonicalUrl
+                            }
+                        ]
+                    }
+                ]
+            };
+            jsonLdEl.textContent = JSON.stringify(payload);
+        }
+    }
+
+    function getAuthorId() {
+        const params = new URLSearchParams(window.location.search);
+        const id = Number(params.get("id"));
+        return Number.isFinite(id) && id > 0 ? id : null;
+    }
+
+    function getKeyword() {
+        const params = new URLSearchParams(window.location.search);
+        return String(params.get("q") || "").trim();
+    }
+
+    const authorPageSize = 10;
+
+    function getPageFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const p = Number(params.get("page"));
+        return Number.isFinite(p) && p >= 1 ? Math.floor(p) : 1;
+    }
+
+    function buildAuthorListUrl(authorId, keyword, page) {
+        const params = new URLSearchParams();
+        params.set("id", String(authorId));
+        if (keyword) params.set("q", keyword);
+        if (page > 1) params.set("page", String(page));
+        return `/article_author?${params.toString()}`;
+    }
+
+    function renderCard(art) {
+        const col = document.createElement("div");
+        col.className = "col-12 col-md-6";
+        const cover = art.cover || "/static/images/niban-001.jpg";
+        const date = art.created_at ? String(art.created_at).split("T")[0] : "";
+        const desc = art.content ? art.content.substring(0, 80) + "..." : "";
+        col.innerHTML = `
+            <div class="card border-0 shadow-none h-100 overflow-hidden mb-2" style="border-radius:0;">
+                <a href="/article_detail?id=${art.id}" style="text-decoration:none;">
+                    <div style="position: relative; width: 100%; padding-top: 50%; overflow: hidden;">
+                        <img src="${cover}" alt="封面" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;">
+                        <div class="position-absolute p-4 w-100" style="left:0; top:0;">
+                            <h2 class="text-dark mb-5">${art.title || "无标题"}</h2>
+                            <hr class="border-dark border-1 w-100 mb-4">
+                            <p class="light-text text-dark">${desc}</p>
+                        </div>
+                    </div>
+                </a>
+                <div class="mt-3 mb-0 p-0">
+                    <div class="d-flex light-text justify-content-end mb-0">${date}</div>
+                </div>
+            </div>
+        `;
+        return col;
+    }
+
+    function setAuthorLoadingState() {
+        const featuredWrap = document.getElementById("featuredWorks");
+        const latestWrap = document.getElementById("latestArticles");
+        const metaEl = document.getElementById("authorSearchMeta");
+        if (featuredWrap) {
+            featuredWrap.innerHTML = '<div class="col-12 text-muted">代表作加载中...</div>';
+        }
+        if (latestWrap) {
+            latestWrap.innerHTML = '<div class="col-12 text-muted">文章列表加载中...</div>';
+        }
+        if (metaEl) {
+            metaEl.innerText = "正在加载作者内容...";
+        }
+    }
+
+    function updateAuthorPager(total, currentPage) {
+        const pager = document.getElementById("authorPager");
+        const info = document.getElementById("authorPageInfo");
+        const prevBtn = document.getElementById("authorPrevBtn");
+        const nextBtn = document.getElementById("authorNextBtn");
+        if (!pager || !info || !prevBtn || !nextBtn) return;
+
+        const totalPages = Math.max(1, Math.ceil(total / authorPageSize));
+        const show = total > authorPageSize;
+        pager.style.display = show ? "flex" : "none";
+        if (!show) return;
+
+        info.innerText = `第 ${currentPage} / ${totalPages} 页`;
+        prevBtn.disabled = currentPage <= 1;
+        nextBtn.disabled = currentPage >= totalPages;
+    }
+
+    async function loadAuthorPage() {
+        const authorId = getAuthorId();
+        const keyword = getKeyword();
+        let page = getPageFromUrl();
+        if (!authorId) {
+            document.getElementById("authorBio").innerText = "作者ID无效";
+            return;
+        }
+        setAuthorLoadingState();
+        try {
+            let apiUrl = `/api/v1/articles/author/${authorId}?page=${page}&page_size=${authorPageSize}`;
+            if (keyword) {
+                apiUrl += `&q=${encodeURIComponent(keyword)}`;
+            }
+            const res = await fetch(apiUrl);
+            const result = await res.json();
+            if (!res.ok) {
+                throw new Error(result.detail || result.msg || "加载失败");
+            }
+            const data = result.data || {};
+            const author = data.author || {};
+            const featuredWorks = data.featured_works || [];
+            const latestArticles = data.latest_articles || [];
+            const total = Number(data.total || 0);
+            const totalPages = Math.max(1, Math.ceil(total / authorPageSize));
+
+            if (page > 1 && total === 0) {
+                window.location.replace(buildAuthorListUrl(authorId, keyword, 1));
+                return;
+            }
+            if (page > totalPages && total > 0) {
+                window.location.replace(buildAuthorListUrl(authorId, keyword, totalPages));
+                return;
+            }
+
+            document.getElementById("authorName").innerText = author.nickname || "作者";
+            document.getElementById("authorBio").innerText = author.bio || "这位作者还没有填写简介。";
+            const avEl = document.getElementById("authorAvatarShow");
+            if (avEl) {
+                avEl.src = authorAvatarSrc(author);
+                avEl.alt = (author.nickname || "作者") + "的头像";
+            }
+            document.getElementById("authorSearchInput").value = keyword;
+            const pageHint = total > authorPageSize ? ` · 第 ${page} / ${totalPages} 页` : "";
+            document.getElementById("authorSearchMeta").innerText = keyword
+                ? `关键词“${keyword}”匹配到 ${total} 篇文章${pageHint}`
+                : `共 ${total} 篇公开文章${pageHint}`;
+            updateAuthorSeoMeta(author, authorId, keyword);
+
+            const featuredWrap = document.getElementById("featuredWorks");
+            featuredWrap.innerHTML = "";
+            if (!featuredWorks.length) {
+                featuredWrap.innerHTML = '<div class="col-12 text-muted">暂无代表作</div>';
+            } else {
+                featuredWorks.forEach((art) => featuredWrap.appendChild(renderCard(art)));
+            }
+
+            const latestWrap = document.getElementById("latestArticles");
+            latestWrap.innerHTML = "";
+            if (!latestArticles.length) {
+                latestWrap.innerHTML = keyword
+                    ? '<div class="col-12 text-muted">当前关键词下暂无公开文章，试试更短关键词或清空筛选。</div>'
+                    : '<div class="col-12 text-muted">暂无公开文章</div>';
+            } else {
+                latestArticles.forEach((art) => latestWrap.appendChild(renderCard(art)));
+            }
+
+            updateAuthorPager(total, page);
+
+            const prevBtn = document.getElementById("authorPrevBtn");
+            const nextBtn = document.getElementById("authorNextBtn");
+            if (prevBtn) {
+                prevBtn.onclick = () => {
+                    if (page > 1) window.location.href = buildAuthorListUrl(authorId, keyword, page - 1);
+                };
+            }
+            if (nextBtn) {
+                nextBtn.onclick = () => {
+                    if (page < totalPages) window.location.href = buildAuthorListUrl(authorId, keyword, page + 1);
+                };
+            }
+        } catch (e) {
+            const errMsg = e.message || "作者信息加载失败";
+            document.getElementById("authorBio").innerText = errMsg;
+            document.getElementById("authorSearchMeta").innerText = "加载失败，请稍后重试。";
+            const featuredWrap = document.getElementById("featuredWorks");
+            const latestWrap = document.getElementById("latestArticles");
+            if (featuredWrap) {
+                featuredWrap.innerHTML = '<div class="col-12 text-muted">代表作加载失败，请刷新页面重试。</div>';
+            }
+            if (latestWrap) {
+                latestWrap.innerHTML = '<div class="col-12 text-muted">文章列表加载失败，请刷新页面重试。</div>';
+            }
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        initCommonNav();
+        const authorSearchForm = document.getElementById("authorSearchForm");
+        const authorSearchInput = document.getElementById("authorSearchInput");
+        if (authorSearchForm && authorSearchInput) {
+            authorSearchForm.addEventListener("submit", (e) => {
+                e.preventDefault();
+                const authorId = getAuthorId();
+                if (!authorId) return;
+                const keyword = String(authorSearchInput.value || "").trim();
+                const targetUrl = `/article_author?id=${authorId}${keyword ? `&q=${encodeURIComponent(keyword)}` : ""}`;
+                window.location.href = targetUrl;
+            });
+        }
+        if (window.MonetizationSlots) {
+            window.MonetizationSlots.renderAllSlots();
+        }
+        loadAuthorPage();
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主题聚合 | 泥板书 Nibanshu</title>
+    <meta name="description" content="按主题浏览泥板书的公开文章。">
+    <meta name="keywords" content="泥板书,主题,标签,文章聚合">
+    <meta name="author" content="泥板书 Nibanshu">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="主题聚合 | 泥板书 Nibanshu">
+    <meta property="og:description" content="按主题浏览泥板书的公开文章。">
+    <meta property="og:url" content="">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="主题聚合 | 泥板书 Nibanshu">
+    <meta name="twitter:description" content="按主题浏览泥板书的公开文章。">
+    <script id="tag-jsonld" type="application/ld+json">{"@context":"https://schema.org","@graph":[]}</script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/common.css">
+    <style>
+        body { background: #fff; }
+        .tag-wrap { max-width: 920px; margin: 0 auto; padding: 96px 16px 40px; }
+        .result-card { border-bottom: 1px solid #f1f1f1; padding: 16px 0; }
+        .result-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+        .result-meta { color: #6c757d; font-size: 0.9rem; }
+        .result-summary { color: #212529; margin-top: 8px; margin-bottom: 0; }
+    </style>
+</head>
+<body>
+<div id="nav-root"></div>
+<main class="tag-wrap">
+    <nav class="text-muted small mb-2" aria-label="breadcrumb">
+        <a href="/" class="text-decoration-none text-muted">首页</a>
+        <span class="mx-1">/</span>
+        <span id="breadcrumbName">主题</span>
+    </nav>
+    <h1 class="h3 mb-2" id="tagTitle">主题</h1>
+    <p class="text-muted mb-4" id="tagDesc" style="display:none;"></p>
+    <div class="text-muted mb-3" id="tagMeta"></div>
+    <div id="articleList"></div>
+    <div class="d-flex justify-content-between align-items-center mt-4" id="tagPager" style="display:none;">
+        <button id="prevBtn" class="btn btn-outline-dark btn-sm" type="button">上一页</button>
+        <span class="text-muted small" id="pageInfo"></span>
+        <button id="nextBtn" class="btn btn-outline-dark btn-sm" type="button">下一页</button>
+    </div>
+</main>
+
+<script src="/static/js/ui_modal.js"></script>
+<script src="/static/js/nav.js"></script>
+<script>
+    const pageSize = 10;
+
+    function setMetaTag(selector, value) {
+        const el = document.querySelector(selector);
+        if (el) el.setAttribute("content", value || "");
+    }
+
+    function getSlugFromPath() {
+        const m = String(window.location.pathname || "").match(/^\/tag\/([^/]+)\/?$/);
+        return m ? decodeURIComponent(m[1]) : "";
+    }
+
+    function getPageFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const p = Number(params.get("page"));
+        return Number.isFinite(p) && p >= 1 ? Math.floor(p) : 1;
+    }
+
+    function buildTagUrl(slug, page) {
+        const base = `/tag/${encodeURIComponent(slug)}`;
+        if (page > 1) return `${base}?page=${page}`;
+        return base;
+    }
+
+    function escapeHtml(text) {
+        return String(text || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function updateSeo(category, slug, page) {
+        const name = category?.name || slug || "主题";
+        const desc = (category?.description || "").trim();
+        const summary = desc || `浏览「${name}」主题下的公开文章。`;
+        const origin = window.location.origin;
+        const url = `${origin}${buildTagUrl(slug, page)}`;
+        document.title = `${name} - 主题聚合 | 泥板书 Nibanshu`;
+        setMetaTag('meta[name="description"]', summary.length > 160 ? summary.slice(0, 157) + "..." : summary);
+        setMetaTag('meta[property="og:title"]', document.title);
+        setMetaTag('meta[property="og:description"]', summary);
+        setMetaTag('meta[property="og:url"]', url);
+        setMetaTag('meta[name="twitter:title"]', document.title);
+        setMetaTag('meta[name="twitter:description"]', summary);
+        const canon = document.querySelector('link[rel="canonical"]');
+        if (canon) canon.href = url;
+
+        const jsonLdEl = document.getElementById("tag-jsonld");
+        if (jsonLdEl) {
+            const payload = {
+                "@context": "https://schema.org",
+                "@graph": [
+                    {
+                        "@type": "CollectionPage",
+                        "@id": `${url}#collection`,
+                        "name": `${name} - 主题聚合`,
+                        "url": url,
+                        "inLanguage": "zh-CN",
+                        "description": summary,
+                        "isPartOf": { "@type": "WebSite", "name": "泥板书 Nibanshu", "url": origin + "/" }
+                    },
+                    {
+                        "@type": "BreadcrumbList",
+                        "itemListElement": [
+                            { "@type": "ListItem", "position": 1, "name": "首页", "item": origin + "/" },
+                            { "@type": "ListItem", "position": 2, "name": name, "item": url }
+                        ]
+                    }
+                ]
+            };
+            jsonLdEl.textContent = JSON.stringify(payload);
+        }
+    }
+
+    function renderArticles(items) {
+        const box = document.getElementById("articleList");
+        box.innerHTML = "";
+        if (!items.length) {
+            box.innerHTML = '<div class="text-muted">该主题下暂无公开文章。</div>';
+            return;
+        }
+        items.forEach((art) => {
+            const date = art.created_at ? art.created_at.split("T")[0] : "";
+            const raw = art.summary || (art.content ? art.content.slice(0, 140) : "");
+            const summary = raw ? (raw.length > 140 ? raw.slice(0, 140) + "..." : raw) : "";
+            const node = document.createElement("article");
+            node.className = "result-card";
+            node.innerHTML = `
+                <a class="result-title text-dark text-decoration-none" href="/article_detail?id=${art.id}">${escapeHtml(art.title || "")}</a>
+                <div class="result-meta">${escapeHtml(art.nickname || "佚名")} · ${escapeHtml(date)}</div>
+                <p class="result-summary">${escapeHtml(summary)}</p>
+            `;
+            box.appendChild(node);
+        });
+    }
+
+    function updatePager(total, page, slug) {
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+        const pager = document.getElementById("tagPager");
+        const show = total > pageSize;
+        pager.style.display = show ? "flex" : "none";
+        if (!show) return;
+        document.getElementById("pageInfo").innerText = `第 ${page} / ${totalPages} 页`;
+        document.getElementById("prevBtn").disabled = page <= 1;
+        document.getElementById("nextBtn").disabled = page >= totalPages;
+        document.getElementById("prevBtn").onclick = () => {
+            if (page > 1) window.location.href = buildTagUrl(slug, page - 1);
+        };
+        document.getElementById("nextBtn").onclick = () => {
+            if (page < totalPages) window.location.href = buildTagUrl(slug, page + 1);
+        };
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        initCommonNav("");
+        const slug = getSlugFromPath();
+        if (!slug) {
+            document.getElementById("tagTitle").innerText = "主题不存在";
+            document.getElementById("tagMeta").innerText = "请从首页分类入口进入。";
+            return;
+        }
+
+        let page = getPageFromUrl();
+        try {
+            let listUrl = "";
+            let categoryForSeo = null;
+
+            const tagRes = await fetch(`/api/v1/tags/by-slug/${encodeURIComponent(slug)}`);
+            const tagJson = await tagRes.json();
+            if (tagRes.ok && tagJson.data && tagJson.data.id) {
+                const t = tagJson.data;
+                document.getElementById("tagTitle").innerText = t.name || slug;
+                document.getElementById("breadcrumbName").innerText = t.name || slug;
+                categoryForSeo = { name: t.name, description: "" };
+                listUrl = `/api/v1/articles?page=${page}&page_size=${pageSize}&tag_slug=${encodeURIComponent(slug)}`;
+            } else {
+                const catRes = await fetch(`/api/v1/categories/by-slug/${encodeURIComponent(slug)}`);
+                const catJson = await catRes.json();
+                if (!catRes.ok) {
+                    document.getElementById("tagTitle").innerText = "主题不存在";
+                    document.getElementById("tagMeta").innerText = catJson.detail || catJson.msg || "未找到该主题";
+                    return;
+                }
+                const category = catJson.data;
+                const cid = category.id;
+                document.getElementById("tagTitle").innerText = category.name || slug;
+                document.getElementById("breadcrumbName").innerText = category.name || slug;
+                if (category.description) {
+                    const d = document.getElementById("tagDesc");
+                    d.style.display = "block";
+                    d.innerText = category.description;
+                }
+                categoryForSeo = category;
+                listUrl = `/api/v1/articles?page=${page}&page_size=${pageSize}&category_id=${cid}`;
+            }
+
+            const listRes = await fetch(listUrl);
+            const listJson = await listRes.json();
+            const list = listJson.data?.list || [];
+            const total = Number(listJson.data?.total || 0);
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+            if (page > 1 && total === 0) {
+                window.location.replace(buildTagUrl(slug, 1));
+                return;
+            }
+            if (page > totalPages && total > 0) {
+                window.location.replace(buildTagUrl(slug, totalPages));
+                return;
+            }
+
+            updateSeo(categoryForSeo, slug, page);
+            document.getElementById("tagMeta").innerText = `共 ${total} 篇公开文章`;
+            renderArticles(list);
+            updatePager(total, page, slug);
+        } catch (e) {
+            document.getElementById("tagTitle").innerText = "加载失败";
+            document.getElementById("tagMeta").innerText = e.message || "请稍后重试";
+        }
+    });
+</script>
+</body>
+</html>

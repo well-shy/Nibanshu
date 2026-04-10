@@ -1,0 +1,12 @@
+﻿{
+    "generated_at":  "2026-04-07 21:25:04",
+    "admin_exit_code":  1,
+    "seo_exit_code":  1,
+    "final_status":  "failed_admin",
+    "continue_on_admin_fail":  true,
+    "fail_fast":  false,
+    "json_report":  false,
+    "admin_output_dir":  "reports",
+    "seo_output_dir":  "reports"
+}
+

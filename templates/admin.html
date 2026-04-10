@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <title>管理员后台 - 泥板书</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/common.css">
+    <link rel="stylesheet" href="/static/css/ui_tokens.css">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            background: #fff;
+            color: #000;
+            margin: 0;
+        }
+        .admin-wrap { max-width: 1200px; margin: 30px auto; padding: 0 16px 40px; }
+        .table td, .table th { vertical-align: middle; }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .toast-wrap {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 1080;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 360px;
+        }
+        .toast-item {
+            border: 1px solid #111;
+            background: #111;
+            color: #fff;
+            padding: 10px 12px;
+            border-radius: 6px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+            font-size: 14px;
+            line-height: 1.4;
+            opacity: 0;
+            transform: translateY(-6px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .toast-item.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .toast-item.error {
+            background: #6c757d;
+            border-color: #6c757d;
+        }
+        .toast-item.warn {
+            background: #6c757d;
+            border-color: #6c757d;
+            color: #fff;
+        }
+        .confirm-mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.35);
+            z-index: 1090;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .confirm-mask.show { display: flex; }
+        .confirm-card {
+            width: 100%;
+            max-width: 420px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+            overflow: hidden;
+        }
+        .confirm-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin: 0;
+        }
+        .confirm-body {
+            padding: 16px;
+            font-size: 14px;
+            color: #333;
+        }
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 0 16px 16px;
+        }
+        .confirm-input {
+            margin-top: 10px;
+        }
+        .btn-danger-solid {
+            background: #6c757d;
+            border-color: #6c757d;
+            color: #fff;
+        }
+        .btn-danger-solid:hover {
+            background: #5c636a;
+            border-color: #565e64;
+            color: #fff;
+        }
+        .detail-pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 12px;
+            line-height: 1.35;
+            max-height: 96px;
+            overflow: auto;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 6px;
+        }
+    </style>
+</head>
+<body>
+<div class="admin-wrap">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="fw-bold mb-0">泥板书 管理员后台</h2>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-dark btn-sm" id="btnRefreshAll" onclick="refreshAllPanels()">一键刷新</button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="adminLogout()">退出登录</button>
+            <a href="/" class="btn btn-outline-secondary btn-sm">返回首页</a>
+        </div>
+    </div>
+    <div class="mb-3">
+        <span class="text-muted small">当前管理员：</span>
+        <span class="small fw-semibold" id="currentAdminInfo">验证中...</span>
+    </div>
+    <p class="text-muted mb-4">仅管理员可访问。集中管理用户、文章、分类、标签与举报。</p>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <button class="btn btn-dark btn-sm" id="tab-dashboard" onclick="switchPanel('dashboard')">数据看板</button>
+        <button class="btn btn-outline-dark btn-sm" id="tab-users" onclick="switchPanel('users')">用户管理</button>
+        <button class="btn btn-outline-dark btn-sm" id="tab-articles" onclick="switchPanel('articles')">文章管理</button>
+        <button class="btn btn-outline-dark btn-sm" id="tab-categories" onclick="switchPanel('categories')">分类管理</button>
+        <button class="btn btn-outline-dark btn-sm" id="tab-tags" onclick="switchPanel('tags')">标签管理</button>
+        <button class="btn btn-outline-dark btn-sm" id="tab-reports" onclick="switchPanel('reports')">举报管理</button>
+        <button class="btn btn-outline-dark btn-sm" id="tab-logs" onclick="switchPanel('logs')">操作日志</button>
+        <button class="btn btn-outline-dark btn-sm" id="tab-banners" onclick="switchPanel('banners')">Banner配置</button>
+        <button class="btn btn-outline-dark btn-sm" id="tab-monetization" onclick="switchPanel('monetization')">商业位配置</button>
+    </div>
+
+    <div id="panel-dashboard" class="panel active">
+        <div class="d-flex justify-content-end flex-wrap gap-2 mb-2">
+            <button class="btn btn-sm btn-outline-secondary" onclick="loadDashboard()">刷新看板</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" onclick="downloadDashboardExport('json')">导出 JSON</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" onclick="downloadDashboardExport('csv')">导出 CSV</button>
+        </div>
+        <div class="row g-3" id="dashboardCards"></div>
+    </div>
+
+    <div id="panel-users" class="panel">
+        <div class="d-flex justify-content-end align-items-center gap-2 mb-2">
+            <button class="btn btn-sm btn-outline-secondary" onclick="loadUsers()">刷新</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="prevPage('users')">上一页</button>
+            <span class="text-muted small" id="usersPageInfo">第1页</span>
+            <button class="btn btn-sm btn-outline-secondary" onclick="nextPage('users')">下一页</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                <tr>
+                    <th>ID</th><th>邮箱</th><th>昵称</th><th>管理员</th><th>操作</th>
+                </tr>
+                </thead>
+                <tbody id="userTbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="panel-articles" class="panel">
+        <div class="d-flex justify-content-end align-items-center gap-2 mb-2">
+            <button class="btn btn-sm btn-outline-secondary" onclick="loadArticles()">刷新</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="prevPage('articles')">上一页</button>
+            <span class="text-muted small" id="articlesPageInfo">第1页</span>
+            <button class="btn btn-sm btn-outline-secondary" onclick="nextPage('articles')">下一页</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                <tr>
+                    <th>ID</th><th>标题</th><th>作者</th><th>状态</th><th>操作</th>
+                </tr>
+                </thead>
+                <tbody id="articleTbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="panel-categories" class="panel">
+        <div class="d-flex gap-2 mb-3">
+            <input class="form-control" id="newCategoryName" placeholder="新增分类名称">
+            <button class="btn btn-dark btn-sm" onclick="createCategory()">新增</button>
+            <button class="btn btn-outline-secondary btn-sm" id="btnRefreshCategories" onclick="refreshCategories()">刷新分类</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                <tr>
+                    <th>ID</th><th>名称</th><th>排序</th><th>操作</th>
+                </tr>
+                </thead>
+                <tbody id="categoryTbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="panel-tags" class="panel">
+        <div class="d-flex flex-wrap gap-2 mb-3 align-items-end">
+            <div class="flex-grow-1" style="min-width: 140px;">
+                <label class="form-label small mb-1">名称</label>
+                <input class="form-control form-control-sm" id="newTagName" placeholder="标签展示名" autocomplete="off">
+            </div>
+            <div style="min-width: 140px;">
+                <label class="form-label small mb-1">slug（可选）</label>
+                <input class="form-control form-control-sm" id="newTagSlug" placeholder="默认由名称生成" autocomplete="off">
+            </div>
+            <div style="width: 88px;">
+                <label class="form-label small mb-1">排序</label>
+                <input class="form-control form-control-sm" id="newTagSort" type="number" value="0" step="1">
+            </div>
+            <button class="btn btn-dark btn-sm" type="button" onclick="createTag()">新增标签</button>
+            <button class="btn btn-outline-secondary btn-sm" id="btnRefreshTags" type="button" onclick="refreshTags()">刷新</button>
+        </div>
+        <p class="text-muted small mb-2">禁用后前台不再绑定该标签；已绑定的文章需在编辑页移除。slug 创建后不建议修改（URL 稳定）。</p>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                <tr>
+                    <th>ID</th><th>名称</th><th>slug</th><th>排序</th><th>公开文章</th><th>状态</th><th>操作</th>
+                </tr>
+                </thead>
+                <tbody id="tagTbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="panel-reports" class="panel">
+        <div class="d-flex gap-2 mb-3">
+            <button class="btn btn-sm btn-dark" id="reportTabPending" onclick="switchReportStatusTab('pending')">未处理</button>
+            <button class="btn btn-sm btn-outline-dark" id="reportTabDone" onclick="switchReportStatusTab('done')">已处理</button>
+            <button class="btn btn-sm btn-outline-secondary" id="btnRefreshReports" onclick="refreshReports()">刷新举报</button>
+        </div>
+        <div class="d-flex justify-content-end align-items-center gap-2 mb-2">
+            <button class="btn btn-sm btn-outline-secondary" onclick="prevPage('reports')">上一页</button>
+            <span class="text-muted small" id="reportsPageInfo">第1页</span>
+            <button class="btn btn-sm btn-outline-secondary" onclick="nextPage('reports')">下一页</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                <tr>
+                    <th style="width: 80px;">ID</th>
+                    <th style="width: 100px;">文章ID</th>
+                    <th style="width: 160px;">举报原因</th>
+                    <th>补充说明</th>
+                    <th style="width: 120px;">状态</th>
+                    <th style="width: 120px;">处理人</th>
+                    <th style="width: 180px;">处理时间</th>
+                    <th style="width: 260px;">操作</th>
+                </tr>
+                </thead>
+                <tbody id="reportTbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="panel-logs" class="panel">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            <input class="form-control form-control-sm" style="max-width: 160px;" id="logFilterAdminId" placeholder="管理员ID">
+            <select class="form-select form-select-sm" style="max-width: 190px;" id="logFilterAction">
+                <option value="">全部操作</option>
+                <option value="set_user_admin">设置用户管理员</option>
+                <option value="delete_user">删除用户</option>
+                <option value="delete_article">删除文章</option>
+                <option value="create_category">创建分类</option>
+                <option value="update_category">修改分类</option>
+                <option value="delete_category">删除分类</option>
+                <option value="create_tag">创建标签</option>
+                <option value="update_tag">更新标签</option>
+                <option value="handle_report">处理举报</option>
+                <option value="delete_report">删除举报</option>
+            </select>
+            <select class="form-select form-select-sm" style="max-width: 150px;" id="logFilterTargetType">
+                <option value="">全部目标</option>
+                <option value="user">用户</option>
+                <option value="article">文章</option>
+                <option value="category">分类</option>
+                <option value="tag">标签</option>
+                <option value="report">举报</option>
+            </select>
+            <button class="btn btn-sm btn-dark" onclick="applyLogFilters()">筛选</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="resetLogFilters()">重置</button>
+            <button class="btn btn-sm btn-outline-dark" onclick="exportLogs()">导出CSV</button>
+        </div>
+        <div class="d-flex justify-content-end align-items-center gap-2 mb-2">
+            <button class="btn btn-sm btn-outline-secondary" id="btnRefreshLogs" onclick="refreshLogs()">刷新日志</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="prevPage('logs')">上一页</button>
+            <span class="text-muted small" id="logsPageInfo">第1页</span>
+            <button class="btn btn-sm btn-outline-secondary" onclick="nextPage('logs')">下一页</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                <tr>
+                    <th style="width: 80px;">ID</th>
+                    <th style="width: 160px;">管理员</th>
+                    <th style="width: 180px;">操作</th>
+                    <th style="width: 140px;">目标类型</th>
+                    <th style="width: 100px;">目标ID</th>
+                    <th style="min-width: 260px;">详情</th>
+                    <th style="width: 180px;">时间</th>
+                </tr>
+                </thead>
+                <tbody id="logTbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="panel-banners" class="panel">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <p class="text-muted small mb-0">首页主视觉 Banner（可配置标题、副标题、图片与跳转）。</p>
+            <button class="btn btn-sm btn-outline-secondary" onclick="loadSiteBanners()">刷新Banner</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                <tr>
+                    <th style="width: 180px;">键</th>
+                    <th style="width: 120px;">页面</th>
+                    <th style="width: 80px;">启用</th>
+                    <th style="min-width: 180px;">标题</th>
+                    <th style="min-width: 200px;">副标题</th>
+                    <th style="min-width: 220px;">图片</th>
+                    <th style="min-width: 180px;">跳转</th>
+                    <th style="width: 100px;">操作</th>
+                </tr>
+                </thead>
+                <tbody id="bannerTbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="panel-monetization" class="panel">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <p class="text-muted small mb-0">启用后展示：标识 + 可选主图（https 或 /static/…）+ 可选跳转 + 说明文案。未接入第三方广告 SDK。</p>
+            <button class="btn btn-sm btn-outline-secondary" onclick="loadMonetizationSlots()">刷新槽位</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                <tr>
+                    <th style="width: 180px;">槽位键</th>
+                    <th style="width: 180px;">槽位名称</th>
+                    <th style="width: 150px;">页面</th>
+                    <th style="width: 80px;">启用</th>
+                    <th style="min-width: 220px;">标识文案</th>
+                    <th style="min-width: 200px;">占位文案</th>
+                    <th style="min-width: 140px;">头图 URL</th>
+                    <th style="min-width: 140px;">跳转 URL</th>
+                    <th style="width: 100px;">排序</th>
+                    <th style="width: 120px;">操作</th>
+                </tr>
+                </thead>
+                <tbody id="monetizationTbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<div id="toastWrap" class="toast-wrap" aria-live="polite" aria-atomic="true"></div>
+<div id="confirmMask" class="confirm-mask" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="confirm-card">
+        <div class="confirm-body">
+            <h4 id="confirmTitle" class="confirm-title">提示</h4>
+            <div id="confirmMessage" class="mt-2"></div>
+            <input id="confirmInput" class="form-control confirm-input d-none" />
+        </div>
+        <div class="confirm-actions">
+            <button id="confirmCancelBtn" type="button" class="btn btn-outline-secondary btn-sm">取消</button>
+            <button id="confirmOkBtn" type="button" class="btn btn-dark btn-sm">确定</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentAdminId = null;
+    let currentAdminEmail = "";
+    let reportsCache = [];
+    let currentReportTab = "pending";
+    const PANEL_KEYS = ["dashboard", "users", "articles", "categories", "tags", "reports", "logs", "banners", "monetization"];
+    const ADMIN_LAST_PANEL_KEY = "admin:last_panel";
+    const pageSize = 20;
+    const pager = {
+        users: { page: 1, hasMore: true },
+        articles: { page: 1, hasMore: true },
+        reports: { page: 1, hasMore: true },
+        logs: { page: 1, hasMore: true }
+    };
+    let dialogResolver = null;
+    const logFilters = {
+        admin_id: "",
+        action: "",
+        target_type: ""
+    };
+
+    function notify(msg, type = "info") {
+        const wrap = document.getElementById("toastWrap");
+        if (!wrap) return;
+        const item = document.createElement("div");
+        item.className = `toast-item ${type === "error" ? "error" : (type === "warn" ? "warn" : "")}`.trim();
+        item.textContent = msg || "操作完成";
+        wrap.appendChild(item);
+        requestAnimationFrame(() => item.classList.add("show"));
+        setTimeout(() => {
+            item.classList.remove("show");
+            setTimeout(() => item.remove(), 220);
+        }, 2200);
+    }
+
+    function closeDialog(payload) {
+        const mask = document.getElementById("confirmMask");
+        if (mask) {
+            mask.classList.remove("show");
+            mask.setAttribute("aria-hidden", "true");
+        }
+        if (dialogResolver) {
+            const resolve = dialogResolver;
+            dialogResolver = null;
+            resolve(payload);
+        }
+    }
+
+    function openDialog({ title = "提示", message = "", mode = "confirm", value = "", danger = false }) {
+        const mask = document.getElementById("confirmMask");
+        const titleEl = document.getElementById("confirmTitle");
+        const msgEl = document.getElementById("confirmMessage");
+        const inputEl = document.getElementById("confirmInput");
+        const okBtn = document.getElementById("confirmOkBtn");
+        const cancelBtn = document.getElementById("confirmCancelBtn");
+
+        if (!mask || !titleEl || !msgEl || !inputEl || !okBtn || !cancelBtn) {
+            return Promise.resolve(mode === "prompt" ? null : false);
+        }
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        inputEl.value = value || "";
+        inputEl.classList.toggle("d-none", mode !== "prompt");
+        cancelBtn.textContent = "取消";
+        okBtn.textContent = "确定";
+        okBtn.className = danger ? "btn btn-danger-solid btn-sm" : "btn btn-dark btn-sm";
+        mask.classList.add("show");
+        mask.setAttribute("aria-hidden", "false");
+
+        return new Promise((resolve) => {
+            dialogResolver = resolve;
+            if (mode === "prompt") {
+                setTimeout(() => inputEl.focus(), 0);
+            } else {
+                setTimeout(() => okBtn.focus(), 0);
+            }
+        });
+    }
+
+    async function confirmDialog(message, title = "确认操作", danger = false) {
+        const res = await openDialog({ title, message, mode: "confirm", danger });
+        return !!res;
+    }
+
+    async function promptDialog(message, defaultValue = "", title = "请输入") {
+        const res = await openDialog({ title, message, mode: "prompt", value: defaultValue });
+        if (!res || !res.ok) return null;
+        return res.value;
+    }
+
+    async function adminLogout() {
+        if (!(await confirmDialog("确定退出管理员后台登录吗？", "退出登录"))) return;
+        localStorage.removeItem("token");
+        location.href = "/admin-login";
+    }
+
+    function updatePageInfo(key) {
+        const el = document.getElementById(`${key}PageInfo`);
+        if (el) el.innerText = `第${pager[key].page}页`;
+    }
+
+    function nextPage(key) {
+        if (!pager[key].hasMore) {
+            notify("已经是最后一页");
+            return;
+        }
+        pager[key].page += 1;
+        updatePageInfo(key);
+        if (key === "users") loadUsers();
+        if (key === "articles") loadArticles();
+        if (key === "reports") loadReports();
+        if (key === "logs") loadLogs();
+    }
+
+    function prevPage(key) {
+        if (pager[key].page <= 1) {
+            notify("已经是第一页");
+            return;
+        }
+        pager[key].page -= 1;
+        updatePageInfo(key);
+        if (key === "users") loadUsers();
+        if (key === "articles") loadArticles();
+        if (key === "reports") loadReports();
+        if (key === "logs") loadLogs();
+    }
+
+    async function refreshAllPanels() {
+        const btn = document.getElementById("btnRefreshAll");
+        if (btn && btn.dataset.loading === "1") return;
+        if (btn) {
+            btn.dataset.loading = "1";
+            btn.disabled = true;
+            btn.innerText = "刷新中...";
+        }
+        const scrollTop = window.scrollY || window.pageYOffset || 0;
+        try {
+            await loadDashboard();
+            await loadUsers();
+            await loadArticles();
+            await loadCategories();
+            await loadTags();
+            await loadReports();
+            await loadLogs();
+            await loadSiteBanners();
+            await loadMonetizationSlots();
+            requestAnimationFrame(() => window.scrollTo({ top: scrollTop, behavior: "auto" }));
+            notify("后台数据已刷新");
+        } finally {
+            if (btn) {
+                btn.dataset.loading = "0";
+                btn.disabled = false;
+                btn.innerText = "一键刷新";
+            }
+        }
+    }
+
+    async function withLoadingButton(buttonId, idleText, loadingText, doneText, task) {
+        const btn = document.getElementById(buttonId);
+        if (btn && btn.dataset.loading === "1") return;
+        if (btn) {
+            btn.dataset.loading = "1";
+            btn.disabled = true;
+            btn.innerText = loadingText;
+        }
+        try {
+            await task();
+            notify(doneText);
+        } finally {
+            if (btn) {
+                btn.dataset.loading = "0";
+                btn.disabled = false;
+                btn.innerText = idleText;
+            }
+        }
+    }
+
+    async function refreshCategories() {
+        await withLoadingButton("btnRefreshCategories", "刷新分类", "刷新中...", "分类已刷新", loadCategories);
+    }
+
+    async function refreshTags() {
+        await withLoadingButton("btnRefreshTags", "刷新", "刷新中...", "标签已刷新", loadTags);
+    }
+
+    async function refreshReports() {
+        await withLoadingButton("btnRefreshReports", "刷新举报", "刷新中...", "举报已刷新", loadReports);
+    }
+
+    async function refreshLogs() {
+        await withLoadingButton("btnRefreshLogs", "刷新日志", "刷新中...", "日志已刷新", loadLogs);
+    }
+
+    function getAuthHeaders() {
+        const token = localStorage.getItem("token");
+        return token ? {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+        } : {};
+    }
+
+    async function requestJSON(url, options = {}) {
+        const res = await fetch(url, {
+            ...options,
+            headers: {
+                ...getAuthHeaders(),
+                ...(options.headers || {})
+            }
+        });
+
+        const contentType = (res.headers.get("content-type") || "").toLowerCase();
+        if (contentType.includes("application/json")) {
+            const result = await res.json();
+            if (!res.ok) throw new Error(result.detail || result.msg || `请求失败(${res.status})`);
+            return result;
+        }
+
+        // 返回 HTML 时通常表示被重定向到了登录页/404页
+        const text = await res.text();
+        if (text.includes("<!DOCTYPE html") || text.includes("<html")) {
+            if (res.url.includes("/login")) {
+                throw new Error("登录已失效，请重新登录");
+            }
+            if (res.url.includes("/404")) {
+                throw new Error("无管理员权限");
+            }
+            throw new Error("接口返回非JSON，请检查登录状态和管理员权限");
+        }
+        throw new Error(`接口返回异常(${res.status})`);
+    }
+
+    function statusText(status) {
+        if (status === "pending") return "待处理";
+        if (status === "resolved") return "已处理(删文)";
+        if (status === "rejected") return "已处理(驳回)";
+        return status || "-";
+    }
+
+    function actionText(action) {
+        const map = {
+            set_user_admin: "设置用户管理员",
+            delete_user: "删除用户",
+            delete_article: "删除文章",
+            create_category: "创建分类",
+            update_category: "修改分类",
+            delete_category: "删除分类",
+            create_tag: "创建标签",
+            update_tag: "更新标签",
+            handle_report: "处理举报",
+            delete_report: "删除举报"
+        };
+        return map[action] || action || "-";
+    }
+
+    function tryFormatJSON(detail) {
+        if (typeof detail !== "string" || !detail.trim()) return "-";
+        try {
+            const obj = JSON.parse(detail);
+            return JSON.stringify(obj, null, 2);
+        } catch (_) {
+            return detail;
+        }
+    }
+
+    async function copyText(text) {
+        try {
+            await navigator.clipboard.writeText(text);
+            notify("已复制详情");
+        } catch (_) {
+            notify("复制失败，请手动复制", "warn");
+        }
+    }
+
+    function switchReportStatusTab(tab) {
+        currentReportTab = tab;
+        const pendingBtn = document.getElementById("reportTabPending");
+        const doneBtn = document.getElementById("reportTabDone");
+        if (pendingBtn && doneBtn) {
+            pendingBtn.className = tab === "pending" ? "btn btn-sm btn-dark" : "btn btn-sm btn-outline-dark";
+            doneBtn.className = tab === "done" ? "btn btn-sm btn-dark" : "btn btn-sm btn-outline-dark";
+        }
+        renderReports();
+    }
+
+    function switchPanel(name) {
+        PANEL_KEYS.forEach(key => {
+            const panel = document.getElementById(`panel-${key}`);
+            const tab = document.getElementById(`tab-${key}`);
+            if (panel) panel.classList.toggle("active", key === name);
+            if (tab) tab.className = key === name ? "btn btn-dark btn-sm" : "btn btn-outline-dark btn-sm";
+        });
+        if (PANEL_KEYS.includes(name)) localStorage.setItem(ADMIN_LAST_PANEL_KEY, name);
+    }
+
+    async function downloadDashboardExport(format) {
+        const token = localStorage.getItem("token");
+        if (!token) {
+            notify("请先登录", "warn");
+            return;
+        }
+        const ext = format === "csv" ? "csv" : "json";
+        try {
+            const res = await fetch(`/api/v1/admin/dashboard/export?format=${ext}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || `下载失败(${res.status})`);
+            }
+            const blob = await res.blob();
+            const disp = res.headers.get("Content-Disposition") || "";
+            let name = ext === "csv" ? "nibanshu-dashboard.csv" : "nibanshu-dashboard.json";
+            const m = /filename="([^"]+)"/.exec(disp);
+            if (m) name = m[1];
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = name;
+            a.click();
+            URL.revokeObjectURL(a.href);
+            notify("已下载 " + name);
+        } catch (e) {
+            notify(e.message || "导出失败", "warn");
+        }
+    }
+
+    async function loadDashboard() {
+        const wrap = document.getElementById("dashboardCards");
+        try {
+            const result = await requestJSON("/api/v1/admin/dashboard");
+            const data = result.data || {};
+            wrap.innerHTML = `
+                <div class="col-12"><div class="text-muted small mb-1">概览</div></div>
+                <div class="col-6 col-lg-3"><div class="p-3 border"><div class="text-muted">用户数</div><div class="fs-4 fw-bold">${data.user_count ?? 0}</div></div></div>
+                <div class="col-6 col-lg-3"><div class="p-3 border"><div class="text-muted">文章数（未删）</div><div class="fs-4 fw-bold">${data.article_count ?? 0}</div></div></div>
+                <div class="col-6 col-lg-3"><div class="p-3 border"><div class="text-muted">举报数（累计）</div><div class="fs-4 fw-bold">${data.report_count ?? 0}</div></div></div>
+                <div class="col-6 col-lg-3"><div class="p-3 border"><div class="text-muted">分类数</div><div class="fs-4 fw-bold">${data.category_count ?? 0}</div></div></div>
+                <div class="col-12 mt-2"><div class="text-muted small mb-1">内容运营 / 复盘（M7）</div></div>
+                <div class="col-6 col-md-4 col-lg-2"><div class="p-3 border"><div class="text-muted small">公开文章</div><div class="fs-5 fw-bold">${data.public_articles_total ?? 0}</div></div></div>
+                <div class="col-6 col-md-4 col-lg-2"><div class="p-3 border"><div class="text-muted small">近${data.stats_window_days ?? 7}天新增公开</div><div class="fs-5 fw-bold">${data.public_articles_last_7d ?? 0}</div></div></div>
+                <div class="col-6 col-md-4 col-lg-2"><div class="p-3 border"><div class="text-muted small">待处理举报</div><div class="fs-5 fw-bold">${data.reports_pending ?? 0}</div></div></div>
+                <div class="col-6 col-md-4 col-lg-2"><div class="p-3 border"><div class="text-muted small">精选近期(天)</div><div class="fs-5 fw-bold">${data.featured_recent_days ?? "-"}</div></div></div>
+                <div class="col-6 col-md-4 col-lg-2"><div class="p-3 border"><div class="text-muted small">私有文章</div><div class="fs-5 fw-bold">${data.private_articles_total ?? 0}</div></div></div>
+                <div class="col-6 col-md-4 col-lg-2"><div class="p-3 border"><div class="text-muted small">已删文章</div><div class="fs-5 fw-bold">${data.deleted_articles_total ?? 0}</div></div></div>
+            `;
+        } catch (e) {
+            wrap.innerHTML = `<div class="col-12 text-muted">${e.message || "加载失败"}</div>`;
+        }
+    }
+
+    async function loadUsers() {
+        const tbody = document.getElementById("userTbody");
+        try {
+            const skip = (pager.users.page - 1) * pageSize;
+            const result = await requestJSON(`/api/v1/admin/users?skip=${skip}&limit=${pageSize}`);
+            const list = result.data || [];
+            pager.users.hasMore = list.length === pageSize;
+            updatePageInfo("users");
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暂无用户</td></tr>';
+                return;
+            }
+            tbody.innerHTML = "";
+            list.forEach(u => {
+                const isSelf = Number(u.id) === Number(currentAdminId);
+                const adminBtn = isSelf
+                    ? '<button class="btn btn-sm btn-outline-dark" disabled>当前账号不可操作</button>'
+                    : `<button class="btn btn-sm btn-outline-dark" onclick="setUserAdmin(${u.id}, ${!u.is_admin})">${u.is_admin ? "取消管理员" : "设为管理员"}</button>`;
+                const deleteBtn = isSelf
+                    ? ''
+                    : `<button class="btn btn-sm btn-outline-secondary" onclick="deleteUser(${u.id})">删除</button>`;
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${u.id}</td>
+                    <td>${u.email || "-"}</td>
+                    <td>${u.nickname || "-"}</td>
+                    <td>${u.is_admin ? "是" : "否"}</td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            ${adminBtn}
+                            ${deleteBtn}
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">${e.message || "加载失败"}</td></tr>`;
+        }
+    }
+
+    async function loadArticles() {
+        const tbody = document.getElementById("articleTbody");
+        try {
+            const skip = (pager.articles.page - 1) * pageSize;
+            const result = await requestJSON(`/api/v1/admin/articles?skip=${skip}&limit=${pageSize}`);
+            const list = result.data || [];
+            pager.articles.hasMore = list.length === pageSize;
+            updatePageInfo("articles");
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">暂无文章</td></tr>';
+                return;
+            }
+            tbody.innerHTML = "";
+            list.forEach(a => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${a.id}</td>
+                    <td>${a.title || "-"}</td>
+                    <td>${a.nickname || "-"}</td>
+                    <td>${a.status === 2 ? "私有" : "公开"}</td>
+                    <td><button class="btn btn-sm btn-outline-secondary" onclick="deleteArticle(${a.id})">删除</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">${e.message || "加载失败"}</td></tr>`;
+        }
+    }
+
+    async function loadCategories() {
+        const tbody = document.getElementById("categoryTbody");
+        try {
+            const result = await requestJSON("/api/v1/admin/categories");
+            const list = result.data || [];
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">暂无分类</td></tr>';
+                return;
+            }
+            tbody.innerHTML = "";
+            list.forEach(c => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${c.id}</td>
+                    <td>${c.name || "-"}</td>
+                    <td>${c.sort ?? 0}</td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <button class="btn btn-sm btn-outline-dark" onclick="renameCategory(${c.id}, '${(c.name || "").replace(/'/g, "\\'")}')">重命名</button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="updateCategorySort(${c.id}, ${c.sort ?? 0})">修改排序</button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="deleteCategory(${c.id})">删除</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted">${e.message || "加载失败"}</td></tr>`;
+        }
+    }
+
+    function escapeHtml(s) {
+        return String(s ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    async function loadTags() {
+        const tbody = document.getElementById("tagTbody");
+        try {
+            const result = await requestJSON("/api/v1/admin/tags");
+            const list = result.data || [];
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">暂无标签</td></tr>';
+                return;
+            }
+            tbody.innerHTML = "";
+            list.forEach(t => {
+                const tr = document.createElement("tr");
+                const statusLabel = t.is_disabled
+                    ? '<span class="text-muted">已禁用</span>'
+                    : '<span class="text-success">正常</span>';
+                const toggleBtn = t.is_disabled
+                    ? `<button class="btn btn-sm btn-outline-success" type="button" onclick="toggleTagDisabled(${t.id}, false)">启用</button>`
+                    : `<button class="btn btn-sm btn-outline-secondary" type="button" onclick="toggleTagDisabled(${t.id}, true)">禁用</button>`;
+                const safeName = (t.name || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+                tr.innerHTML = `
+                    <td>${t.id}</td>
+                    <td>${escapeHtml(t.name || "-")}</td>
+                    <td><code>${escapeHtml(t.slug || "-")}</code></td>
+                    <td>${t.sort ?? 0}</td>
+                    <td>${t.public_article_count ?? 0}</td>
+                    <td>${statusLabel}</td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            <button class="btn btn-sm btn-outline-dark" type="button" onclick="renameTag(${t.id}, '${safeName}')">重命名</button>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" onclick="updateTagSort(${t.id}, ${t.sort ?? 0})">修改排序</button>
+                            ${toggleBtn}
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">${e.message || "加载失败"}</td></tr>`;
+        }
+    }
+
+    async function createTag() {
+        const name = (document.getElementById("newTagName").value || "").trim();
+        if (!name) return notify("请输入标签名称");
+        const slugRaw = (document.getElementById("newTagSlug").value || "").trim();
+        const sortVal = Number(document.getElementById("newTagSort").value || "0");
+        const body = { name, sort: Number.isFinite(sortVal) ? Math.trunc(sortVal) : 0 };
+        if (slugRaw) body.slug = slugRaw;
+        try {
+            await requestJSON("/api/v1/admin/tag", { method: "POST", body: JSON.stringify(body) });
+            document.getElementById("newTagName").value = "";
+            document.getElementById("newTagSlug").value = "";
+            document.getElementById("newTagSort").value = "0";
+            notify("标签已创建");
+            await loadTags();
+        } catch (e) {
+            notify(e.message || "创建失败");
+        }
+    }
+
+    async function renameTag(tagId, oldName) {
+        const name = await promptDialog("请输入新的标签显示名称：", oldName || "", "重命名标签");
+        if (name == null || !name.trim()) return;
+        try {
+            await requestJSON(`/api/v1/admin/tag/${tagId}`, {
+                method: "PATCH",
+                body: JSON.stringify({ name: name.trim() })
+            });
+            notify("修改成功");
+            await loadTags();
+        } catch (e) {
+            notify(e.message || "修改失败");
+        }
+    }
+
+    async function updateTagSort(tagId, oldSort) {
+        const sortText = await promptDialog("请输入新的排序值（数字越小越靠前）：", String(oldSort ?? 0), "修改标签排序");
+        if (sortText === null) return;
+        const sort = Number(sortText);
+        if (!Number.isInteger(sort)) {
+            notify("排序值必须是整数");
+            return;
+        }
+        try {
+            await requestJSON(`/api/v1/admin/tag/${tagId}`, {
+                method: "PATCH",
+                body: JSON.stringify({ sort })
+            });
+            notify("排序已更新");
+            await loadTags();
+        } catch (e) {
+            notify(e.message || "修改排序失败");
+        }
+    }
+
+    async function toggleTagDisabled(tagId, disable) {
+        const tip = disable
+            ? "确定禁用该标签吗？禁用后前台将不再提供该标签绑定。"
+            : "确定启用该标签吗？启用后可重新用于文章绑定。";
+        if (!(await confirmDialog(tip, disable ? "禁用标签" : "启用标签", disable))) return;
+        try {
+            await requestJSON(`/api/v1/admin/tag/${tagId}`, {
+                method: "PATCH",
+                body: JSON.stringify({ is_disabled: disable })
+            });
+            notify(disable ? "标签已禁用" : "标签已启用");
+            await loadTags();
+        } catch (e) {
+            notify(e.message || "标签状态更新失败");
+        }
+    }
+
+    async function loadReports() {
+        const tbody = document.getElementById("reportTbody");
+        try {
+            const skip = (pager.reports.page - 1) * pageSize;
+            const result = await requestJSON(`/api/v1/admin/reports?skip=${skip}&limit=${pageSize}`);
+            reportsCache = result.data || [];
+            pager.reports.hasMore = reportsCache.length === pageSize;
+            updatePageInfo("reports");
+            renderReports();
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">${e.message || "加载失败"}</td></tr>`;
+        }
+    }
+
+    async function loadLogs() {
+        const tbody = document.getElementById("logTbody");
+        try {
+            const skip = (pager.logs.page - 1) * pageSize;
+            const params = new URLSearchParams({
+                skip: String(skip),
+                limit: String(pageSize)
+            });
+            if (logFilters.admin_id) params.set("admin_id", logFilters.admin_id);
+            if (logFilters.action) params.set("action", logFilters.action);
+            if (logFilters.target_type) params.set("target_type", logFilters.target_type);
+            const result = await requestJSON(`/api/v1/admin/logs?${params.toString()}`);
+            const list = result.data || [];
+            pager.logs.hasMore = list.length === pageSize;
+            updatePageInfo("logs");
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">暂无日志</td></tr>';
+                return;
+            }
+            tbody.innerHTML = "";
+            list.forEach(item => {
+                const tr = document.createElement("tr");
+                const detailText = tryFormatJSON(item.detail);
+                const adminText = item.admin_name
+                    ? `${item.admin_name}（#${item.admin_id ?? "-"}）`
+                    : (item.admin_id ? `#${item.admin_id}` : "-");
+                const detailSafe = String(detailText).replace(/`/g, "\\`").replace(/\$/g, "\\$");
+                tr.innerHTML = `
+                    <td>${item.id ?? "-"}</td>
+                    <td>${adminText}</td>
+                    <td>${actionText(item.action)}</td>
+                    <td>${item.target_type || "-"}</td>
+                    <td>${item.target_id ?? "-"}</td>
+                    <td>
+                        <pre class="detail-pre">${detailText}</pre>
+                        ${detailText !== "-" ? `<div class="mt-1"><button class="btn btn-sm btn-outline-secondary" onclick='copyText(\`${detailSafe}\`)'>复制详情</button></div>` : ""}
+                    </td>
+                    <td>${item.created_at ? String(item.created_at).replace("T", " ").slice(0, 19) : "-"}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">${e.message || "加载失败"}</td></tr>`;
+        }
+    }
+
+    async function exportLogs() {
+        try {
+            const params = new URLSearchParams();
+            if (logFilters.admin_id) params.set("admin_id", logFilters.admin_id);
+            if (logFilters.action) params.set("action", logFilters.action);
+            if (logFilters.target_type) params.set("target_type", logFilters.target_type);
+            const url = `/api/v1/admin/logs/export${params.toString() ? `?${params.toString()}` : ""}`;
+            const res = await fetch(url, { headers: getAuthHeaders() });
+            if (!res.ok) {
+                let msg = "导出失败";
+                try {
+                    const data = await res.json();
+                    msg = data.detail || data.msg || msg;
+                } catch (_) {}
+                throw new Error(msg);
+            }
+            const blob = await res.blob();
+            const downloadUrl = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = downloadUrl;
+            a.download = `admin_logs_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(downloadUrl);
+            notify("日志导出成功");
+        } catch (e) {
+            notify(e.message || "导出失败", "error");
+        }
+    }
+
+    function applyLogFilters() {
+        const adminIdInput = document.getElementById("logFilterAdminId");
+        const actionInput = document.getElementById("logFilterAction");
+        const targetTypeInput = document.getElementById("logFilterTargetType");
+        const adminIdValue = (adminIdInput?.value || "").trim();
+        if (adminIdValue && !/^\d+$/.test(adminIdValue)) {
+            notify("管理员ID必须是数字", "warn");
+            return;
+        }
+        logFilters.admin_id = adminIdValue;
+        logFilters.action = (actionInput?.value || "").trim();
+        logFilters.target_type = (targetTypeInput?.value || "").trim();
+        pager.logs.page = 1;
+        updatePageInfo("logs");
+        loadLogs();
+    }
+
+    function resetLogFilters() {
+        const adminIdInput = document.getElementById("logFilterAdminId");
+        const actionInput = document.getElementById("logFilterAction");
+        const targetTypeInput = document.getElementById("logFilterTargetType");
+        if (adminIdInput) adminIdInput.value = "";
+        if (actionInput) actionInput.value = "";
+        if (targetTypeInput) targetTypeInput.value = "";
+        logFilters.admin_id = "";
+        logFilters.action = "";
+        logFilters.target_type = "";
+        pager.logs.page = 1;
+        updatePageInfo("logs");
+        loadLogs();
+    }
+
+    function renderReports() {
+        const tbody = document.getElementById("reportTbody");
+        const filtered = reportsCache.filter(item => {
+            if (currentReportTab === "pending") return item.status === "pending";
+            return item.status === "resolved" || item.status === "rejected";
+        });
+
+        if (!filtered.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">暂无记录</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = "";
+        filtered.forEach(item => {
+            const isPending = item.status === "pending";
+            const actions = isPending
+                ? `<div class="d-flex gap-1">
+                        <button class="btn btn-sm btn-outline-secondary" onclick="rejectReport(${item.id})">驳回举报</button>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="deleteReportedArticle(${item.id}, ${item.article_id ?? "null"})">删除文章并归档</button>
+                   </div>`
+                : '<span class="text-muted">已处理</span>';
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${item.id}</td>
+                <td>${item.article_id ?? "-"}</td>
+                <td>${item.reason || "-"}</td>
+                <td>${item.content || "-"}</td>
+                <td>${statusText(item.status)}</td>
+                <td>${item.admin_id ?? "-"}</td>
+                <td>${item.resolved_at ? String(item.resolved_at).replace("T", " ").slice(0, 19) : "-"}</td>
+                <td>${actions}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function handleReport(reportId, status, tipText) {
+        if (tipText && !(await confirmDialog(tipText, "处理举报"))) return;
+        try {
+            await requestJSON(`/api/v1/admin/report/${reportId}/status?report_status=${status}`, {
+                method: "PUT",
+            });
+            notify("举报状态已更新");
+            await loadReports();
+        } catch (e) {
+            notify(e.message || "举报处理失败");
+        }
+    }
+
+    async function deleteReport(reportId) {
+        if (!(await confirmDialog("确定删除这条举报记录吗？", "删除举报", true))) return;
+        try {
+            await requestJSON(`/api/v1/admin/report/${reportId}`, {
+                method: "DELETE",
+            });
+            await loadReports();
+        } catch (e) {
+            notify(e.message || "删除失败", "error");
+        }
+    }
+
+    async function setUserAdmin(userId, isAdmin) {
+        try {
+            await requestJSON(`/api/v1/admin/user/${userId}/admin?is_admin=${isAdmin}`, {
+                method: "PUT",
+            });
+            notify(isAdmin ? "已授予管理员权限" : "已取消管理员权限");
+            await loadUsers();
+        } catch (e) {
+            notify(e.message || "权限更新失败");
+        }
+    }
+
+    async function deleteUser(userId) {
+        if (!(await confirmDialog("确定删除该用户吗？该操作不可撤销。", "删除用户", true))) return;
+        try {
+            await requestJSON(`/api/v1/admin/user/${userId}`, {
+                method: "DELETE",
+            });
+            notify("用户已删除");
+            await loadUsers();
+        } catch (e) {
+            notify(e.message || "删除用户失败");
+        }
+    }
+
+    async function deleteArticle(articleId) {
+        if (!(await confirmDialog("确定删除该文章吗？删除后将无法恢复。", "删除文章", true))) return;
+        try {
+            await requestJSON(`/api/v1/admin/article/${articleId}`, {
+                method: "DELETE",
+            });
+            notify("文章删除成功");
+            await loadArticles();
+        } catch (e) {
+            const msg = e.message || "";
+            if (msg.includes("文章不存在")) {
+                notify("该文章已删除，无需重复操作");
+                await loadArticles();
+                return;
+            }
+            notify(msg || "删除文章失败");
+        }
+    }
+
+    async function createCategory() {
+        const input = document.getElementById("newCategoryName");
+        const name = (input.value || "").trim();
+        if (!name) return notify("请输入分类名");
+        try {
+            await requestJSON("/api/v1/admin/category", {
+                method: "POST",
+                body: JSON.stringify({ name })
+            });
+            input.value = "";
+            notify("新增成功");
+            await loadCategories();
+        } catch (e) {
+            notify(e.message || "新增失败");
+        }
+    }
+
+    async function renameCategory(categoryId, oldName) {
+        const name = await promptDialog("请输入新的分类名：", oldName || "", "重命名分类");
+        if (!name || !name.trim()) return;
+        try {
+            await requestJSON(`/api/v1/admin/category/${categoryId}`, {
+                method: "PUT",
+                body: JSON.stringify({ name: name.trim() })
+            });
+            notify("修改成功");
+            await loadCategories();
+        } catch (e) {
+            notify(e.message || "修改失败");
+        }
+    }
+
+    async function updateCategorySort(categoryId, oldSort) {
+        const sortText = await promptDialog("请输入新的排序值（数字越小越靠前）：", String(oldSort ?? 0), "修改分类排序");
+        if (sortText === null) return;
+        const sort = Number(sortText);
+        if (!Number.isInteger(sort)) {
+            notify("排序值必须是整数");
+            return;
+        }
+        try {
+            await requestJSON(`/api/v1/admin/category/${categoryId}`, {
+                method: "PUT",
+                body: JSON.stringify({ sort })
+            });
+            notify("排序已更新");
+            await loadCategories();
+        } catch (e) {
+            notify(e.message || "修改排序失败");
+        }
+    }
+
+    async function deleteCategory(categoryId) {
+        if (!(await confirmDialog("确定删除该分类吗？删除后该分类将不再可选。", "删除分类", true))) return;
+        try {
+            await requestJSON(`/api/v1/admin/category/${categoryId}`, {
+                method: "DELETE",
+            });
+            notify("分类已删除");
+            await loadCategories();
+        } catch (e) {
+            notify(e.message || "删除分类失败");
+        }
+    }
+
+    async function rejectReport(reportId) {
+        await handleReport(reportId, "rejected", "确定驳回这条举报吗？");
+    }
+
+    async function deleteReportedArticle(reportId, articleId) {
+        if (!articleId || articleId === "null") {
+            notify("该举报没有关联文章");
+            return;
+        }
+        if (!(await confirmDialog("确定删除这条举报对应的文章吗？删除后不可恢复，并会归档举报。", "删除被举报文章", true))) return;
+        try {
+            await requestJSON(`/api/v1/admin/article/${articleId}`, {
+                method: "DELETE"
+            });
+            await requestJSON(`/api/v1/admin/report/${reportId}/status?report_status=resolved`, {
+                method: "PUT",
+            });
+            notify("已删除文章并将举报归档到已处理");
+            await loadArticles();
+            await loadReports();
+        } catch (e) {
+            const msg = e.message || "";
+            if (msg.includes("文章不存在")) {
+                await requestJSON(`/api/v1/admin/report/${reportId}/status?report_status=resolved`, {
+                    method: "PUT",
+                });
+                notify("该文章已删除，已将举报归档到已处理");
+                await loadArticles();
+                await loadReports();
+                return;
+            }
+            notify(msg || "删除文章失败");
+        }
+    }
+
+    function escapeMonetizationCell(s) {
+        return String(s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function shortMonetizationUrl(u, n) {
+        if (!u) return "—";
+        const s = String(u);
+        const max = n || 40;
+        const raw = s.length <= max ? s : s.slice(0, max) + "…";
+        return escapeMonetizationCell(raw);
+    }
+
+    async function loadMonetizationSlots() {
+        const tbody = document.getElementById("monetizationTbody");
+        try {
+            const result = await requestJSON("/api/v1/monetization/admin/slots");
+            const list = result.data || [];
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted">暂无配置</td></tr>';
+                return;
+            }
+            tbody.innerHTML = "";
+            list.forEach(item => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><code>${item.slot_key || "-"}</code></td>
+                    <td>${escapeMonetizationCell(item.slot_name || "-")}</td>
+                    <td>${escapeMonetizationCell(item.page || "-")}</td>
+                    <td>${item.enabled ? "是" : "否"}</td>
+                    <td>${escapeMonetizationCell(item.label || "-")}</td>
+                    <td>${shortMonetizationUrl(item.placeholder_text, 48)}</td>
+                    <td><small class="text-muted">${shortMonetizationUrl(item.image_url, 36)}</small></td>
+                    <td><small class="text-muted">${shortMonetizationUrl(item.link_url, 36)}</small></td>
+                    <td>${item.sort ?? 0}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-dark" onclick="editMonetizationSlot('${item.slot_key}')">编辑</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted">${e.message || "加载失败"}</td></tr>`;
+        }
+    }
+
+    async function loadSiteBanners() {
+        const tbody = document.getElementById("bannerTbody");
+        try {
+            const result = await requestJSON("/api/v1/site/admin/banners");
+            const list = result.data || [];
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">暂无配置</td></tr>';
+                return;
+            }
+            tbody.innerHTML = "";
+            list.forEach(item => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><code>${item.banner_key || "-"}</code></td>
+                    <td>${item.page || "-"}</td>
+                    <td>${item.enabled ? "是" : "否"}</td>
+                    <td>${item.title || "-"}</td>
+                    <td>${item.subtitle || "-"}</td>
+                    <td>${item.image_url || "-"}</td>
+                    <td>${item.link_url || "-"}</td>
+                    <td><button class="btn btn-sm btn-outline-dark" onclick="editSiteBanner('${item.banner_key}')">编辑</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">${e.message || "加载失败"}</td></tr>`;
+        }
+    }
+
+    async function editSiteBanner(bannerKey) {
+        const enabledInput = await promptDialog("是否启用该Banner？请输入 1(启用) 或 0(关闭)", "0", `编辑Banner ${bannerKey}`);
+        if (enabledInput === null) return;
+        if (enabledInput !== "0" && enabledInput !== "1") {
+            notify("请输入 0 或 1", "warn");
+            return;
+        }
+        const titleInput = await promptDialog("请输入主标题", "", `编辑Banner ${bannerKey}`);
+        if (titleInput === null) return;
+        const subtitleInput = await promptDialog("请输入副标题", "", `编辑Banner ${bannerKey}`);
+        if (subtitleInput === null) return;
+        const imageInput = await promptDialog("请输入图片链接（/ 或 http(s) 开头）", "", `编辑Banner ${bannerKey}`);
+        if (imageInput === null) return;
+        const linkInput = await promptDialog("请输入跳转链接（可留空）", "", `编辑Banner ${bannerKey}`);
+        if (linkInput === null) return;
+        try {
+            await requestJSON(`/api/v1/site/admin/banner/${bannerKey}`, {
+                method: "PUT",
+                body: JSON.stringify({
+                    enabled: enabledInput === "1",
+                    title: String(titleInput || "").trim(),
+                    subtitle: String(subtitleInput || "").trim(),
+                    image_url: String(imageInput || "").trim(),
+                    link_url: String(linkInput || "").trim()
+                })
+            });
+            notify("Banner配置已更新");
+            await loadSiteBanners();
+        } catch (e) {
+            notify(e.message || "更新失败", "error");
+        }
+    }
+
+    async function editMonetizationSlot(slotKey) {
+        const enabledInput = await promptDialog("是否启用该槽位？请输入 1(启用) 或 0(关闭)", "0", `编辑槽位 ${slotKey}`);
+        if (enabledInput === null) return;
+        if (enabledInput !== "0" && enabledInput !== "1") {
+            notify("请输入 0 或 1", "warn");
+            return;
+        }
+        const labelInput = await promptDialog("请输入标识文案（如：广告/赞助）", "广告", `编辑槽位 ${slotKey}`);
+        if (labelInput === null) return;
+        const placeholderInput = await promptDialog("请输入占位文案（可选，显示在图片下方或纯文模式）", "", `编辑槽位 ${slotKey}`);
+        if (placeholderInput === null) return;
+        const imageInput = await promptDialog("主视觉/头图 URL（https://… 或 /static/… 开头，留空则清除）", "", `编辑槽位 ${slotKey}`);
+        if (imageInput === null) return;
+        const linkInput = await promptDialog("点击跳转 URL（可选，留空则清除；有头图时可包在图片外）", "", `编辑槽位 ${slotKey}`);
+        if (linkInput === null) return;
+        const sortInput = await promptDialog("请输入排序值（整数）", "0", `编辑槽位 ${slotKey}`);
+        if (sortInput === null) return;
+        const sort = Number(sortInput);
+        if (!Number.isInteger(sort)) {
+            notify("排序必须是整数", "warn");
+            return;
+        }
+        try {
+            await requestJSON(`/api/v1/monetization/admin/slot/${slotKey}`, {
+                method: "PUT",
+                body: JSON.stringify({
+                    enabled: enabledInput === "1",
+                    label: String(labelInput || "").trim() || "广告",
+                    placeholder_text: String(placeholderInput || "").trim(),
+                    image_url: String(imageInput || "").trim(),
+                    link_url: String(linkInput || "").trim(),
+                    sort: sort
+                })
+            });
+            notify("槽位配置已更新");
+            await loadMonetizationSlots();
+        } catch (e) {
+            notify(e.message || "更新失败", "error");
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        const mask = document.getElementById("confirmMask");
+        const okBtn = document.getElementById("confirmOkBtn");
+        const cancelBtn = document.getElementById("confirmCancelBtn");
+        const inputEl = document.getElementById("confirmInput");
+        if (okBtn) {
+            okBtn.addEventListener("click", () => {
+                const isPrompt = inputEl && !inputEl.classList.contains("d-none");
+                if (isPrompt) {
+                    closeDialog({ ok: true, value: inputEl.value });
+                    return;
+                }
+                closeDialog(true);
+            });
+        }
+        if (cancelBtn) {
+            cancelBtn.addEventListener("click", () => closeDialog(false));
+        }
+        if (mask) {
+            mask.addEventListener("click", (e) => {
+                if (e.target === mask) closeDialog(false);
+            });
+        }
+        document.addEventListener("keydown", (e) => {
+            const currentMask = document.getElementById("confirmMask");
+            if (!currentMask || !currentMask.classList.contains("show")) return;
+            if (e.key === "Escape") closeDialog(false);
+            if (e.key === "Enter") {
+                const currentInput = document.getElementById("confirmInput");
+                const isPrompt = currentInput && !currentInput.classList.contains("d-none");
+                if (isPrompt) {
+                    closeDialog({ ok: true, value: currentInput.value });
+                } else {
+                    closeDialog(true);
+                }
+            }
+        });
+
+        if (!localStorage.getItem("token")) {
+            notify("请先进行管理员登录", "warn");
+            location.href = "/admin-login";
+            return;
+        }
+        try {
+            const meResult = await requestJSON("/api/v1/auth/me");
+            if (!meResult?.data?.is_admin) {
+                throw new Error("当前账号不是管理员");
+            }
+            currentAdminId = meResult.data.id;
+            currentAdminEmail = meResult.data.email || "";
+            const displayName = meResult.data.nickname || currentAdminEmail || `管理员#${currentAdminId}`;
+            const infoEl = document.getElementById("currentAdminInfo");
+            if (infoEl) {
+                infoEl.innerText = `${displayName}${currentAdminEmail ? `（${currentAdminEmail}）` : ""}`;
+            }
+            await loadDashboard();
+            await loadUsers();
+            await loadArticles();
+            await loadCategories();
+            await loadTags();
+            await loadReports();
+            await loadLogs();
+            await loadSiteBanners();
+            await loadMonetizationSlots();
+            const lastPanel = localStorage.getItem(ADMIN_LAST_PANEL_KEY);
+            if (lastPanel && PANEL_KEYS.includes(lastPanel)) switchPanel(lastPanel);
+        } catch (e) {
+            notify(e.message || "管理员验证失败，请重新登录", "error");
+            location.href = "/admin-login";
+        }
+    });
+</script>
+</body>
+</html>

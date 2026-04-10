@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="renderer" content="webkit">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+
+    <meta name="description" content="达巴希尔还债计划｜巴比伦最富有的人，教你摆脱债务、积累财富、实现财务自由的黄金法则。">
+    <meta name="keywords" content="达巴希尔,还债计划,巴比伦富翁,理财,债务,财富,泥板书">
+    <meta name="author" content="泥板书">
+    <title>刻写泥板书 - 泥板书</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/common.css">
+    <link rel="stylesheet" href="/static/css/ui_tokens.css">
+    <link rel="stylesheet" href="/static/css/publish.css">
+
+    <style>
+        :root { --transition-all: all 0.2s ease; }
+        .nav-link-hover { transition: var(--transition-all); }
+        .nav-link-hover:hover { font-weight: 600; transform: translateX(2px); }
+        .sticky-mobile-nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 999;
+            background: #fff; transform: translateY(-100%); transition: transform 0.3s;
+        }
+        .sticky-mobile-nav.show { transform: translateY(0); }
+        .img-option { cursor: pointer; border: 2px solid transparent; border-radius: 4px; height: 60px; }
+        .img-option.active { border-color: #000; }
+        .category-item {
+            padding: 4px 10px; background: #f1f1f1; cursor: pointer;
+            border-radius: 4px; user-select: none;
+        }
+        .category-item.active { background: #222; color: #fff; }
+        .status-pill {
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 12px;
+            background: #f3f4f6;
+            color: #374151;
+        }
+        .mobile-action-bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1100;
+            background: rgba(255, 255, 255, 0.98);
+            border-top: 1px solid #e5e7eb;
+            padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+            display: none;
+        }
+        .mobile-spacer { display: none; height: 76px; }
+        /* 摘要多行：尺寸仅发布页需要；焦点环见 common.css 全站规则 */
+        #publishEditorWrap #summary {
+            min-height: 8rem;
+            resize: vertical;
+        }
+        #publishEditorWrap #content {
+            min-height: 14rem;
+            resize: vertical;
+        }
+        /* 与 article_detail 正文区对齐的预览样式 */
+        #previewPanel .article-container {
+            background-size: cover;
+            background-position: center;
+            box-shadow: 6px 12px 16px rgba(0,0,0,0.15),
+                        inset 0 1px 2px rgba(255,255,255,0.3);
+            padding: 3rem 4rem;
+            border-radius: 0;
+        }
+        #previewPanel .post-content {
+            white-space: pre-line;
+            word-break: break-all;
+            line-height: 1.8;
+            font-size: 1rem;
+            margin-top: 1rem;
+            color: #000;
+        }
+        #previewPanel .preview-mode-hint {
+            font-size: 12px;
+            color: #6c757d;
+        }
+        /* 与 article_detail 元信息行距一致 */
+        #previewPanel .text-muted p {
+            margin-bottom: 0.5rem !important;
+        }
+        /* 预览区宽度随 #publishEditorWrap（见 publish.css），与顶栏/表单同版心 */
+        .publish-preview-shell {
+            width: 100%;
+            max-width: 100%;
+        }
+        .preview-desktop-actions {
+            display: none;
+        }
+        @media (min-width: 992px) {
+            .preview-desktop-actions.is-visible {
+                display: grid;
+            }
+        }
+        @media (max-width: 991.98px) {
+            #previewPanel .article-container {
+                padding: 2rem 2rem;
+            }
+            .desktop-submit-wrap { display: none !important; }
+            .mobile-action-bar { display: block; }
+            .mobile-spacer { display: block; }
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="nav-root"></div>
+
+<main class="main-content publish-page mt-5 mb-5">
+    <div id="publishEditorWrap" class="publish-form">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h1 class="fw-bold mb-0" id="editorTitle">刻写泥板书</h1>
+            <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+                <button type="button" class="btn btn-sm btn-dark" id="btnTogglePreview">预览</button>
+                <span class="status-pill" id="saveStatus">未保存</span>
+                <span class="status-pill" id="wordStat">字数 0</span>
+            </div>
+        </div>
+        <div id="publishFeedback" class="publish-feedback" aria-live="polite" aria-atomic="true"></div>
+        <div id="draftRestoreBanner" class="alert alert-light border py-2 px-3 mb-3 d-none" role="status">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="small mb-0">检测到本地草稿，可恢复未提交内容（不打断输入）。</span>
+                <div class="d-flex gap-2 flex-shrink-0">
+                    <button type="button" class="btn btn-sm btn-dark" id="btnDraftRestore">恢复草稿</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnDraftDismiss">忽略</button>
+                </div>
+            </div>
+        </div>
+        <form id="publishForm">
+            <!-- 标题：Schema 必填字段 -->
+            <div class="mb-4">
+                <label class="form-label">标题 *</label>
+                <input type="text" class="form-control" id="title" maxlength="255" placeholder="最多255个字符" required>
+            </div>
+
+            <!-- 内容：Schema 必填字段（紧随标题，符合写作流）；预览仅顶栏「预览」入口 -->
+            <div class="mb-4">
+                <label class="form-label" for="content">内容 *</label>
+                <p class="small text-muted mb-2">若正文含<strong>品牌赞助素材</strong>或<strong>联盟推广链接</strong>，请先阅读 <a href="/sponsor" class="text-dark text-decoration-underline">赞助与合作</a>（含刊例联系与文内披露示例）。</p>
+                <textarea class="form-control" id="content" rows="12" required></textarea>
+            </div>
+
+            <!-- 封面：对应 cover -->
+            <div class="mb-4">
+                <label class="form-label">选择泥板样式（封面）</label>
+                <div class="img-options d-flex flex-wrap gap-2">
+                    <img class="img-option" src="/static/images/niban-001.jpg" data-url="/static/images/niban-001.jpg" alt="泥板">
+                    <img class="img-option" src="/static/images/niban-002.jpg" data-url="/static/images/niban-002.jpg" alt="泥板">
+                    <img class="img-option" src="/static/images/niban-003.jpg" data-url="/static/images/niban-003.jpg" alt="泥板">
+                    <img class="img-option" src="/static/images/niban-004.jpg" data-url="/static/images/niban-004.jpg" alt="泥板">
+                    <img class="img-option" src="/static/images/niban-005.jpg" data-url="/static/images/niban-005.jpg" alt="泥板">
+                    <img class="img-option" src="/static/images/niban-006.jpg" data-url="/static/images/niban-006.jpg" alt="泥板">
+                    <img class="img-option" src="/static/images/niban-007.jpg" data-url="/static/images/niban-007.jpg" alt="泥板">
+                    <img class="img-option" src="/static/images/niban-008.jpg" data-url="/static/images/niban-008.jpg" alt="泥板">
+                </div>
+                <input type="hidden" id="cover">
+            </div>
+
+            <!-- 摘要：Schema 可选字段 -->
+            <div class="mb-4">
+                <label class="form-label" for="summary">文章摘要</label>
+                <textarea class="form-control" id="summary" rows="4" placeholder="简要描述文章内容（可选），可写多行"></textarea>
+            </div>
+
+            <!-- SEO关键字：对应 seo_keywords（5 槽位，提交合并为逗号串；与下方「标签」用途不同） -->
+            <div class="mb-4" id="seoKeywordsGroup">
+                <label class="form-label">SEO 关键字</label>
+                <div class="row g-2">
+                    <div class="col-12 col-md-6 col-xl-4"><input type="text" class="form-control form-control-sm seo-kw-slot" id="seo_kw_1" maxlength="48" placeholder="关键词 1" autocomplete="off" aria-describedby="seoKeywordsHelp"></div>
+                    <div class="col-12 col-md-6 col-xl-4"><input type="text" class="form-control form-control-sm seo-kw-slot" id="seo_kw_2" maxlength="48" placeholder="关键词 2" autocomplete="off" aria-describedby="seoKeywordsHelp"></div>
+                    <div class="col-12 col-md-6 col-xl-4"><input type="text" class="form-control form-control-sm seo-kw-slot" id="seo_kw_3" maxlength="48" placeholder="关键词 3" autocomplete="off" aria-describedby="seoKeywordsHelp"></div>
+                    <div class="col-12 col-md-6 col-xl-4"><input type="text" class="form-control form-control-sm seo-kw-slot" id="seo_kw_4" maxlength="48" placeholder="关键词 4" autocomplete="off" aria-describedby="seoKeywordsHelp"></div>
+                    <div class="col-12 col-md-6 col-xl-4"><input type="text" class="form-control form-control-sm seo-kw-slot" id="seo_kw_5" maxlength="48" placeholder="关键词 5" autocomplete="off" aria-describedby="seoKeywordsHelp"></div>
+                </div>
+                <input type="hidden" id="seo_keywords" value="">
+                <div class="form-text small" id="seoKeywordsHelp">供搜索引擎与摘要使用；最多 5 词，保存与发布时自动合并为逗号分隔字符串。不参与站内主题聚合。</div>
+            </div>
+
+            <!-- 分类：对应 category_id（体例说明来自后台分类 description，见下方 #categoryStyleHint） -->
+            <div class="mb-4">
+                <label class="form-label">选择分类</label>
+                <div class="d-flex flex-wrap gap-2" id="categoryList">加载分类中...</div>
+                <p class="form-text small text-muted mb-0 mt-2 d-none" id="categoryStyleHint"></p>
+            </div>
+
+            <!-- M3 标签：对应 tag_slugs -->
+            <div class="mb-4">
+                <label class="form-label" for="tag_slugs">标签（可选）</label>
+                <input type="text" class="form-control" id="tag_slugs" placeholder="站内主题：如 阅读,写作,泥板书（逗号分隔）" autocomplete="off" aria-describedby="tagSlugsHelp">
+                <div class="form-text small" id="tagSlugsHelp">最多 8 个；用于站内主题页与相关推荐，与上方 SEO 关键字分开填写即可。</div>
+            </div>
+
+            <!-- 文章状态：对应 status（1=公开 2=私有） -->
+            <div class="mb-4">
+                <label class="form-label">发布状态</label>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="status" id="status_public" value="1" checked>
+                    <label class="form-check-label" for="status_public">公开</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="status" id="status_private" value="2">
+                    <label class="form-check-label" for="status_private">私有</label>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2 desktop-submit-wrap">
+                <button type="button" class="btn btn-outline-dark" id="btnSaveDraft">保存草稿</button>
+                <button type="submit" class="btn btn-dark w-100 py-2" id="btnSubmit">刻写泥板书</button>
+            </div>
+            <div class="mobile-spacer"></div>
+        </form>
+        <!-- 预览必须在 publishEditorWrap 内，才能与顶栏共用 1200px 版心（此前误放在外侧导致全宽错位） -->
+        <section id="previewPanel" class="publish-preview-shell mt-4 d-none" aria-live="polite">
+            <p class="preview-mode-hint mb-2">预览 · 版式与文章详情页一致；角标表示当前选择的发布状态</p>
+            <article id="previewArticleContainer" class="article-container mt-0">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-1">
+                    <span id="previewVisibilityBadge" class="badge rounded-pill bg-dark">公开</span>
+                    <span class="small text-muted">预览模式</span>
+                </div>
+                <h1 class="fw-bold mt-3" id="previewTitle">未填写标题</h1>
+                <div class="d-flex justify-content-between mt-5 flex-wrap gap-4">
+                    <div class="text-muted mt-1 lh-1">
+                        <div class="d-flex gap-3"><p>作者：</p><p id="previewAuthor">—</p></div>
+                        <div class="d-flex gap-3"><p>时间：</p><p id="previewTime">—</p></div>
+                        <div class="d-flex gap-3"><p>字数：</p><p id="previewWordCount">0</p></div>
+                        <div class="d-flex gap-3"><p>阅读：</p><p id="previewReads">—</p></div>
+                        <div class="d-flex gap-3 align-items-baseline flex-wrap"><p class="mb-0">主题：</p><p id="previewTheme" class="mb-0">未选择分类</p></div>
+                    </div>
+                </div>
+                <section class="post-content py-5" id="previewContent">暂无正文内容</section>
+            </article>
+            <div class="preview-desktop-actions gap-2 mt-3" id="previewDesktopActions">
+                <button type="button" class="btn btn-outline-dark" id="btnSaveDraftPreview">保存草稿</button>
+                <button type="button" class="btn btn-dark w-100 py-2" id="btnSubmitPreview">刻写泥板书</button>
+            </div>
+        </section>
+    </div>
+</main>
+<div class="mobile-action-bar" id="mobileActionBar">
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-dark flex-fill" id="btnSaveDraftMobile">保存草稿</button>
+        <button type="button" class="btn btn-dark flex-fill" id="btnSubmitMobile">刻写泥板书</button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/ui_modal.js"></script>
+<script src="/static/js/nav.js"></script>
+<script>
+    let editArticleId = null;
+    let selectedCategoryId = null;
+    let isDirty = false;
+    let isSubmitting = false;
+    let autosaveTimer = null;
+    let autosaveInterval = null;
+    let previewMode = false;
+    /** 预览区元信息：进入预览时写入（自动存草稿后） */
+    let lastPreviewMeta = { authorName: "佚名", savedAt: null };
+    const MIN_TITLE_LENGTH = 2;
+    const MIN_CONTENT_LENGTH = 20;
+
+    function getEditArticleId() {
+        const params = new URLSearchParams(window.location.search);
+        return params.get("edit_id");
+    }
+
+    function getAuthHeaders() {
+        const token = localStorage.getItem("token");
+        return token ? { "Authorization": "Bearer " + token } : {};
+    }
+
+    function parseTagSlugs(raw) {
+        if (!raw || !String(raw).trim()) return null;
+        return String(raw).split(/[,，、]/).map((s) => s.trim()).filter(Boolean);
+    }
+
+    /** SEO：5 槽位合并为逗号串（与后端 seo_keywords 字段兼容，PB-03） */
+    function getSeoKeywordsCombined() {
+        const parts = [];
+        for (let i = 1; i <= 5; i++) {
+            const el = document.getElementById("seo_kw_" + i);
+            if (el) {
+                const t = (el.value || "").trim();
+                if (t) parts.push(t);
+            }
+        }
+        return parts.join(",");
+    }
+
+    function syncSeoSlotsFromString(raw) {
+        const tokens = String(raw || "").split(/[,，、]/).map((s) => s.trim()).filter(Boolean);
+        for (let i = 0; i < 5; i++) {
+            const el = document.getElementById("seo_kw_" + (i + 1));
+            if (el) el.value = tokens[i] || "";
+        }
+        const h = document.getElementById("seo_keywords");
+        if (h) h.value = getSeoKeywordsCombined();
+    }
+
+    function getDraftKey() {
+        return editArticleId ? `publish:draft:edit:${editArticleId}` : "publish:draft:new";
+    }
+
+    function setSaveStatus(text) {
+        const el = document.getElementById("saveStatus");
+        if (el) el.innerText = text;
+    }
+
+    function showFeedback(message, level = "success") {
+        const wrap = document.getElementById("publishFeedback");
+        if (!wrap) return;
+        const variant = level === "error" ? "is-error" : level === "warning" ? "is-warning" : "is-success";
+        const safe = escapeHtml(String(message || ""));
+        wrap.innerHTML = `<div class="publish-feedback-msg ${variant}" role="status">${safe}</div>`;
+        window.clearTimeout(showFeedback._timer);
+        showFeedback._timer = window.setTimeout(() => { wrap.innerHTML = ""; }, 2800);
+    }
+
+    function updateWordStat() {
+        const count = (document.getElementById("content").value || "").trim().length;
+        const el = document.getElementById("wordStat");
+        if (el) el.innerText = `字数 ${count}`;
+    }
+
+    function escapeHtml(raw) {
+        return String(raw || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function getCurrentCategoryText() {
+        const active = document.querySelector(".category-item.active");
+        return active ? active.textContent.trim() : "";
+    }
+
+    /** 体例说明：展示后台分类 description，无则显示占位提示（对应 UX-PB-01） */
+    function syncCategoryStyleHint() {
+        const el = document.getElementById("categoryStyleHint");
+        if (!el) return;
+        const active = document.querySelector("#categoryList .category-item.active");
+        if (!active) {
+            el.classList.add("d-none");
+            el.textContent = "";
+            return;
+        }
+        const desc = (active.dataset.description || "").trim();
+        el.classList.remove("d-none");
+        el.textContent = desc
+            ? desc
+            : "所选分类决定主题聚合与列表展示；若后台为该分类填写了说明，将显示在此处。";
+    }
+
+    /** 分类名若已带 #（或数据重复），预览只显示一个 # */
+    function stripLeadingHashLabel(raw) {
+        return String(raw || "").trim().replace(/^#+/, "").trim();
+    }
+
+    function formatPreviewSavedAt(iso) {
+        if (!iso) return "—";
+        try {
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return "—";
+            return d.toLocaleString("zh-CN", { dateStyle: "short", timeStyle: "short" });
+        } catch (_) {
+            return "—";
+        }
+    }
+
+    async function fetchPreviewAuthorName() {
+        const token = localStorage.getItem("token");
+        if (!token) return "未登录";
+        try {
+            const res = await fetch("/api/v1/user/me", { headers: getAuthHeaders() });
+            if (!res.ok) return "佚名";
+            const result = await res.json();
+            const u = result.data || {};
+            const n = (u.nickname && String(u.nickname).trim()) || "";
+            return n || "泥板书用户";
+        } catch (_) {
+            return "佚名";
+        }
+    }
+
+    /** 进入预览前：自动保存草稿，并拉取作者、草稿保存时间 */
+    async function preparePreviewMeta() {
+        const savedAt = persistDraft(false) || new Date().toISOString();
+        const authorName = await fetchPreviewAuthorName();
+        lastPreviewMeta = { authorName, savedAt };
+    }
+
+    function renderPreview() {
+        const data = getFormData();
+        const title = data.title || "未填写标题";
+        const content = data.content || "暂无正文内容";
+        const categoryRaw = getCurrentCategoryText() || "未选择分类";
+        const category =
+            categoryRaw !== "未选择分类" ? stripLeadingHashLabel(categoryRaw) : "未选择分类";
+        const tags = parseTagSlugs(data.tag_input);
+        const tagText = (tags && tags.length) ? tags.join("，") : "";
+        const cover = data.cover || "";
+        const defaultCover = "/static/images/niban-001.jpg";
+        const bgUrl = cover || defaultCover;
+
+        const themeEl = document.getElementById("previewTheme");
+        const catPart = category && category !== "未选择分类"
+            ? `<span class="text-dark">#${escapeHtml(category)}</span>`
+            : '<span class="text-muted">未分类</span>';
+        const tagPart = tagText
+            ? `<span class="text-muted"> · ${escapeHtml(tagText)}</span>`
+            : "";
+        if (themeEl) themeEl.innerHTML = `${catPart}${tagPart}`;
+
+        const isPrivate = Number(data.status) === 2;
+        const badge = document.getElementById("previewVisibilityBadge");
+        if (badge) {
+            badge.textContent = isPrivate ? "私有" : "公开";
+            badge.className = "badge rounded-pill " + (isPrivate ? "bg-secondary" : "bg-dark");
+        }
+
+        document.getElementById("previewTitle").innerText = title;
+        document.getElementById("previewContent").innerHTML = escapeHtml(content);
+        const wc = (data.content || "").length;
+        document.getElementById("previewWordCount").innerText = String(wc);
+
+        const authorEl = document.getElementById("previewAuthor");
+        const timeEl = document.getElementById("previewTime");
+        if (authorEl) authorEl.textContent = lastPreviewMeta.authorName || "佚名";
+        if (timeEl) timeEl.textContent = formatPreviewSavedAt(lastPreviewMeta.savedAt);
+
+        const articleEl = document.getElementById("previewArticleContainer");
+        if (articleEl) {
+            articleEl.style.backgroundImage = `url(${bgUrl})`;
+        }
+    }
+
+    async function setPreviewMode(next) {
+        previewMode = !!next;
+        const form = document.getElementById("publishForm");
+        const panel = document.getElementById("previewPanel");
+        const btn = document.getElementById("btnTogglePreview");
+        const desktopPreviewActions = document.getElementById("previewDesktopActions");
+        if (!form || !panel || !btn) return;
+        const editorWrap = document.getElementById("publishEditorWrap");
+        if (previewMode) {
+            await preparePreviewMeta();
+            renderPreview();
+            form.classList.add("d-none");
+            panel.classList.remove("d-none");
+            btn.innerText = "返回编辑";
+            if (desktopPreviewActions) desktopPreviewActions.classList.add("is-visible");
+            if (editorWrap) editorWrap.classList.add("publish-layout-preview");
+        } else {
+            form.classList.remove("d-none");
+            panel.classList.add("d-none");
+            btn.innerText = "预览";
+            if (desktopPreviewActions) desktopPreviewActions.classList.remove("is-visible");
+            if (editorWrap) editorWrap.classList.remove("publish-layout-preview");
+        }
+        syncSubmitButtons();
+    }
+
+    function bindCoverPicker() {
+        const imgs = document.querySelectorAll(".img-option");
+        const input = document.getElementById("cover");
+        imgs.forEach(img => {
+            img.addEventListener("click", () => {
+                imgs.forEach(i => i.classList.remove("active"));
+                img.classList.add("active");
+                input.value = img.dataset.url;
+                isDirty = true;
+                setSaveStatus("待保存");
+            });
+        });
+    }
+
+    function getFormData() {
+        return {
+            title: document.getElementById("title").value.trim(),
+            summary: document.getElementById("summary").value.trim(),
+            seo_keywords: getSeoKeywordsCombined(),
+            content: document.getElementById("content").value.trim(),
+            cover: document.getElementById("cover").value || "",
+            status: parseInt(document.querySelector('input[name="status"]:checked').value, 10),
+            category_id: selectedCategoryId || null,
+            tag_input: document.getElementById("tag_slugs").value.trim()
+        };
+    }
+
+    function persistDraft(manual = false) {
+        const data = getFormData();
+        if (!data.title && !data.content && !data.summary) return null;
+        const saved_at = new Date().toISOString();
+        localStorage.setItem(getDraftKey(), JSON.stringify({
+            ...data,
+            saved_at,
+            edit_id: editArticleId || null
+        }));
+        setSaveStatus(manual ? "草稿已保存" : "已自动保存");
+        if (manual) showFeedback("草稿已保存");
+        isDirty = false;
+        return saved_at;
+    }
+
+    function applyDraftObject(draft) {
+        document.getElementById("title").value = draft.title || "";
+        document.getElementById("summary").value = draft.summary || "";
+        syncSeoSlotsFromString(draft.seo_keywords || "");
+        document.getElementById("content").value = draft.content || "";
+        document.getElementById("cover").value = draft.cover || "";
+        document.getElementById("tag_slugs").value = draft.tag_input || "";
+        if (Number(draft.status) === 2) {
+            document.getElementById("status_private").checked = true;
+        } else {
+            document.getElementById("status_public").checked = true;
+        }
+        if (draft.category_id) selectedCategoryId = Number(draft.category_id);
+        setSaveStatus("已恢复草稿");
+        updateWordStat();
+        isDirty = true;
+    }
+
+    function tryRestoreDraft() {
+        const raw = localStorage.getItem(getDraftKey());
+        if (!raw) return;
+        try {
+            const draft = JSON.parse(raw);
+            if (!(draft.title || draft.content || draft.summary)) return;
+            const banner = document.getElementById("draftRestoreBanner");
+            const btnRestore = document.getElementById("btnDraftRestore");
+            const btnDismiss = document.getElementById("btnDraftDismiss");
+            if (!banner || !btnRestore || !btnDismiss) return;
+            banner.classList.remove("d-none");
+            btnRestore.onclick = () => {
+                applyDraftObject(draft);
+                banner.classList.add("d-none");
+                showFeedback("草稿已恢复");
+                loadCategories().then(() => syncSubmitButtons());
+            };
+            btnDismiss.onclick = () => {
+                banner.classList.add("d-none");
+            };
+        } catch (e) {
+            console.warn("草稿恢复失败", e);
+        }
+    }
+
+    function clearDraft() {
+        localStorage.removeItem(getDraftKey());
+    }
+
+    function validateBeforePublish(data) {
+        if (!data.title || data.title.length < MIN_TITLE_LENGTH) {
+            return {
+                valid: false,
+                message: `标题至少 ${MIN_TITLE_LENGTH} 个字`,
+                fieldId: "title"
+            };
+        }
+        if (!data.content || data.content.length < MIN_CONTENT_LENGTH) {
+            return {
+                valid: false,
+                message: `正文至少 ${MIN_CONTENT_LENGTH} 个字`,
+                fieldId: "content"
+            };
+        }
+        return { valid: true, message: "", fieldId: "" };
+    }
+
+    function clearFieldErrors() {
+        ["title", "content"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove("field-error");
+        });
+    }
+
+    function markFieldError(fieldId) {
+        clearFieldErrors();
+        const el = document.getElementById(fieldId);
+        if (!el) return;
+        el.classList.add("field-error");
+        try {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+        } catch (_) {
+            el.scrollIntoView();
+        }
+        el.focus();
+    }
+
+    async function loadArticleForEdit(articleId) {
+        try {
+            const res = await fetch(`/api/v1/articles/${articleId}`, { headers: getAuthHeaders() });
+            const result = await res.json();
+            const article = result.data || {};
+            if (!article.id) {
+                showFeedback("要编辑的文章不存在", "error");
+                return;
+            }
+
+            document.getElementById("editorTitle").innerText = "编辑泥板书";
+            document.getElementById("btnSubmit").innerText = "保存修改";
+            syncSubmitButtons();
+
+            document.getElementById("title").value = article.title || "";
+            document.getElementById("summary").value = article.summary || "";
+            syncSeoSlotsFromString(article.seo_keywords || "");
+            document.getElementById("content").value = article.content || "";
+            document.getElementById("cover").value = article.cover || "";
+            if (article.status === 2) {
+                document.getElementById("status_private").checked = true;
+            } else {
+                document.getElementById("status_public").checked = true;
+            }
+            document.querySelectorAll(".img-option").forEach(img => {
+                img.classList.toggle("active", img.dataset.url === article.cover);
+            });
+            const tags = article.tags || [];
+            if (tags.length) {
+                document.getElementById("tag_slugs").value = tags.map((t) => t.slug || t.name).join(", ");
+            }
+            if (article.category_id) selectedCategoryId = Number(article.category_id);
+            setSaveStatus("已加载");
+            updateWordStat();
+        } catch (e) {
+            console.error("加载编辑文章失败", e);
+            showFeedback("加载文章失败，请重试", "error");
+        }
+    }
+
+    async function loadCategories() {
+        try {
+            const res = await fetch("/api/v1/categories/");
+            const data = await res.json();
+            const categories = data.data || [];
+            const categoryList = document.getElementById("categoryList");
+            categoryList.innerHTML = "";
+            categories.forEach(category => {
+                const btn = document.createElement("span");
+                btn.className = "category-item";
+                btn.textContent = category.name;
+                btn.dataset.id = category.id;
+                if (category.description != null && String(category.description).trim()) {
+                    btn.dataset.description = String(category.description).trim();
+                }
+                btn.addEventListener("click", function () {
+                    document.querySelectorAll(".category-item").forEach(item => item.classList.remove("active"));
+                    this.classList.add("active");
+                    selectedCategoryId = parseInt(this.dataset.id, 10);
+                    isDirty = true;
+                    setSaveStatus("待保存");
+                    syncCategoryStyleHint();
+                    if (previewMode) renderPreview();
+                });
+                if (selectedCategoryId && Number(selectedCategoryId) === Number(category.id)) {
+                    btn.classList.add("active");
+                }
+                categoryList.appendChild(btn);
+            });
+            syncCategoryStyleHint();
+        } catch (e) {
+            document.getElementById("categoryList").innerHTML = "分类加载失败";
+            console.error("分类加载错误：", e);
+        }
+    }
+
+    async function publishArticle(e) {
+        e.preventDefault();
+        if (isSubmitting) return;
+        const data = getFormData();
+        const validation = validateBeforePublish(data);
+        if (!validation.valid) {
+            if (previewMode) setPreviewMode(false);
+            markFieldError(validation.fieldId);
+            showFeedback(validation.message, "warning");
+            return;
+        }
+        clearFieldErrors();
+        const token = localStorage.getItem("token");
+        if (!token) {
+            if (previewMode) setPreviewMode(false);
+            showFeedback("请先登录", "warning");
+            location.href = "/login";
+            return;
+        }
+
+        isSubmitting = true;
+        const submitBtn = document.getElementById("btnSubmit");
+        submitBtn.disabled = true;
+        submitBtn.innerText = "提交中...";
+        syncSubmitButtons();
+        setSaveStatus("提交中");
+        persistDraft(false);
+
+        try {
+            const tag_slugs = parseTagSlugs(data.tag_input);
+            const payload = {
+                title: data.title,
+                content: data.content,
+                summary: data.summary || null,
+                seo_keywords: data.seo_keywords || null,
+                cover: data.cover || null,
+                status: data.status,
+                category_id: data.category_id
+            };
+            const isEditMode = !!editArticleId;
+            if (isEditMode) {
+                payload.tag_slugs = tag_slugs || [];
+            } else if (tag_slugs && tag_slugs.length) {
+                payload.tag_slugs = tag_slugs;
+            }
+            const response = await fetch(
+                isEditMode ? `/api/v1/articles/${editArticleId}` : "/api/v1/articles/",
+                {
+                    method: isEditMode ? "PUT" : "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + token
+                    },
+                    body: JSON.stringify(payload)
+                }
+            );
+            const result = await response.json();
+            if (response.ok) {
+                clearDraft();
+                isDirty = false;
+                const newId = result?.data?.id || editArticleId;
+                if (newId) {
+                    location.href = `/article_detail?id=${newId}`;
+                } else {
+                    location.href = "/me";
+                }
+            } else {
+                showFeedback("发布失败：" + (result.detail || result.msg || "请重试"), "error");
+                setSaveStatus("发布失败");
+            }
+        } catch (error) {
+            console.error("发布异常：", error);
+            showFeedback("网络异常，请重试", "error");
+            setSaveStatus("发布失败");
+        } finally {
+            isSubmitting = false;
+            submitBtn.disabled = false;
+            submitBtn.innerText = editArticleId ? "保存修改" : "刻写泥板书";
+            syncSubmitButtons();
+        }
+    }
+
+    function bindDraftSignals() {
+        ["title", "summary", "content", "tag_slugs"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener("input", () => {
+                isDirty = true;
+                setSaveStatus("待保存");
+                if (id === "content") updateWordStat();
+                window.clearTimeout(autosaveTimer);
+                autosaveTimer = window.setTimeout(() => persistDraft(false), 1200);
+            });
+        });
+        document.querySelectorAll(".seo-kw-slot").forEach((el) => {
+            el.addEventListener("input", () => {
+                const h = document.getElementById("seo_keywords");
+                if (h) h.value = getSeoKeywordsCombined();
+                isDirty = true;
+                setSaveStatus("待保存");
+                window.clearTimeout(autosaveTimer);
+                autosaveTimer = window.setTimeout(() => persistDraft(false), 1200);
+            });
+        });
+        document.querySelectorAll('input[name="status"]').forEach((el) => {
+            el.addEventListener("change", () => {
+                isDirty = true;
+                setSaveStatus("待保存");
+                if (previewMode) renderPreview();
+            });
+        });
+        document.getElementById("btnSaveDraft").addEventListener("click", () => persistDraft(true));
+        const mobileSaveBtn = document.getElementById("btnSaveDraftMobile");
+        if (mobileSaveBtn) {
+            mobileSaveBtn.addEventListener("click", () => persistDraft(true));
+        }
+        const previewSaveBtn = document.getElementById("btnSaveDraftPreview");
+        if (previewSaveBtn) {
+            previewSaveBtn.addEventListener("click", () => persistDraft(true));
+        }
+        const mobileSubmitBtn = document.getElementById("btnSubmitMobile");
+        if (mobileSubmitBtn) {
+            mobileSubmitBtn.addEventListener("click", () => {
+                document.getElementById("publishForm").requestSubmit();
+            });
+        }
+        const previewSubmitBtn = document.getElementById("btnSubmitPreview");
+        if (previewSubmitBtn) {
+            previewSubmitBtn.addEventListener("click", () => {
+                document.getElementById("publishForm").requestSubmit();
+            });
+        }
+        autosaveInterval = window.setInterval(() => {
+            if (isDirty) persistDraft(false);
+        }, 15000);
+    }
+
+    function bindLeaveGuard() {
+        window.addEventListener("beforeunload", (e) => {
+            if (!isDirty || isSubmitting) return;
+            e.preventDefault();
+            e.returnValue = "";
+        });
+    }
+
+    function syncSubmitButtons() {
+        const desktopBtn = document.getElementById("btnSubmit");
+        const mobileBtn = document.getElementById("btnSubmitMobile");
+        const previewSubmit = document.getElementById("btnSubmitPreview");
+        if (!desktopBtn) return;
+        if (mobileBtn) {
+            mobileBtn.innerText = desktopBtn.innerText;
+            mobileBtn.disabled = desktopBtn.disabled;
+        }
+        if (previewSubmit) {
+            previewSubmit.innerText = desktopBtn.innerText;
+            previewSubmit.disabled = desktopBtn.disabled;
+        }
+    }
+
+    function bindMobileKeyboardAvoidance() {
+        const bar = document.getElementById("mobileActionBar");
+        if (!bar || !window.visualViewport) return;
+        const update = () => {
+            const vh = window.innerHeight;
+            const vv = window.visualViewport.height;
+            const kb = Math.max(0, vh - vv);
+            bar.style.bottom = kb > 120 ? `${kb}px` : "0px";
+        };
+        window.visualViewport.addEventListener("resize", update);
+        window.visualViewport.addEventListener("scroll", update);
+        update();
+    }
+
+    document.addEventListener("DOMContentLoaded", async function () {
+        initCommonNav("publish");
+        editArticleId = getEditArticleId();
+        bindCoverPicker();
+        bindDraftSignals();
+        bindLeaveGuard();
+        updateWordStat();
+        document.getElementById("btnTogglePreview").addEventListener("click", () => {
+            void setPreviewMode(!previewMode);
+        });
+
+        if (editArticleId) {
+            await loadArticleForEdit(editArticleId);
+        }
+        tryRestoreDraft();
+        await loadCategories();
+        syncSubmitButtons();
+        bindMobileKeyboardAvoidance();
+
+        document.getElementById("publishForm").addEventListener("submit", publishArticle);
+    });
+</script>
+
+</body>
+</html>

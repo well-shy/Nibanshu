@@ -1,0 +1,54 @@
+/* --------------------------
+           标签筛选样式
+        -------------------------- */
+.tag-link {
+    transition: var(--transition-all);
+    font-weight: 340;
+    white-space: nowrap;
+    display: inline-block;
+    padding: 0;
+    margin: 0;
+}
+
+.tag-link:hover {
+    font-weight: 600;
+    transform: translateX(2px);
+}
+
+#tagFilterArea {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    max-width: 100%;
+}
+
+/* ==============================
+   卡片：文字压在图片内部
+=============================== */
+.article-card {
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    overflow: hidden;
+    margin-bottom: 12px; /* 缩小卡片间距 */
+}
+
+/* 图片容器：相对定位，让文字能放里面 */
+.article-card-img-container {
+    position: relative;
+    width: 100%;
+    padding-top: 50%;
+    overflow: hidden;
+}
+
+/* 图片铺满 */
+.article-card-img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
