@@ -22,6 +22,7 @@ from app.models.article_note_model import ArticleNote
 from app.models.monetization_slot_model import MonetizationSlot
 from app.models.site_banner_model import SiteBanner
 from app.models.tag_model import Tag
+from app.models.site_setting_model import SiteSetting
 
 config = context.config
 if config.config_file_name is not None:

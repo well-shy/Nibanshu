@@ -1,8 +1,9 @@
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException, Depends
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+import json
 import time
 import logging
 from pathlib import Path
@@ -14,7 +15,9 @@ from datetime import datetime, UTC
 # ------------------------------
 # 配置与数据库
 from app.core.config import settings
-from app.core.database import check_database_connection, SessionLocal
+from app.core.database import check_database_connection, SessionLocal, get_db
+from sqlalchemy.orm import Session
+from app.crud.crud_site_setting import is_sponsor_page_enabled
 from app.models.article_model import Article, ArticleStatus
 from app.models.user_model import User
 from app.models.category_model import Category
@@ -64,6 +67,20 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+
+def _http_exception_detail_to_msg(detail) -> str:
+    if detail is None:
+        return "请求失败"
+    if isinstance(detail, str):
+        return detail
+    if isinstance(detail, (list, dict)):
+        try:
+            return json.dumps(detail, ensure_ascii=False)
+        except TypeError:
+            return str(detail)
+    return str(detail)
+
+
 # ------------------------------
 # 4. FastAPI 应用初始化
 # ------------------------------
@@ -109,7 +126,10 @@ async def custom_http_exception_handler(request: Request, exc: HTTPException):
     if request.url.path.startswith(settings.API_V1_PREFIX):
         return JSONResponse(
             status_code=exc.status_code,
-            content=success(code=exc.status_code, msg=exc.detail),
+            content=success(
+                code=exc.status_code,
+                msg=_http_exception_detail_to_msg(exc.detail),
+            ),
         )
     if exc.status_code == 401:
         return RedirectResponse(url="/login")
@@ -118,7 +138,10 @@ async def custom_http_exception_handler(request: Request, exc: HTTPException):
     # success() 返回 dict，异常处理器必须返回 Response 对象
     return JSONResponse(
         status_code=exc.status_code,
-        content=success(code=exc.status_code, msg=exc.detail),
+        content=success(
+            code=exc.status_code,
+            msg=_http_exception_detail_to_msg(exc.detail),
+        ),
     )
 
 app.add_exception_handler(BusinessException, business_exception_handler)
@@ -240,10 +263,13 @@ def sitemap_static_xml(request: Request):
         (f"{base_url}/search", now_iso, "weekly"),
         (f"{base_url}/complaint", now_iso, "monthly"),
         (f"{base_url}/cookie-policy", now_iso, "monthly"),
-        (f"{base_url}/sponsor", now_iso, "monthly"),
     ]
     seen_loc: set[str] = {u[0] for u in urls}
     with SessionLocal() as db:
+        if is_sponsor_page_enabled(db):
+            sp = f"{base_url}/sponsor"
+            urls.append((sp, now_iso, "monthly"))
+            seen_loc.add(sp)
         cat_rows = (
             db.query(Category)
             .filter(
@@ -380,7 +406,9 @@ def register_page_routes(app: FastAPI):
         return FileResponse(str(TEMPLATES_DIR / "cookie_policy.html"))
 
     @app.get("/sponsor", tags=["页面"])
-    def sponsor_page():
+    def sponsor_page(db: Session = Depends(get_db)):
+        if not is_sponsor_page_enabled(db):
+            return RedirectResponse(url="/", status_code=302)
         return FileResponse(str(TEMPLATES_DIR / "sponsor.html"))
 
     @app.get("/tag/{slug}", tags=["页面"])

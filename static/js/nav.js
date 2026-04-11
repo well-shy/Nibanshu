@@ -1,3 +1,22 @@
+/** 根据后台开关隐藏「赞助与合作」导航与发布页提示（依赖 /api/v1/site/features） */
+async function applyPublicSiteFeatures() {
+    try {
+        const res = await fetch("/api/v1/site/features");
+        if (!res.ok) return;
+        const body = await res.json();
+        const data = body.data || {};
+        if (data.sponsor_page_enabled !== false) return;
+        document.querySelectorAll(".nav-sponsor-block").forEach((el) => {
+            el.style.display = "none";
+        });
+        document.querySelectorAll(".publish-sponsor-hint").forEach((el) => {
+            el.style.display = "none";
+        });
+    } catch (_) {
+        /* 忽略网络错误，保持默认展示 */
+    }
+}
+
 // 公共：带 token 的请求头
 function getAuthHeaders() {
     const token = localStorage.getItem("token");
@@ -79,5 +98,7 @@ async function initCommonNav(pageKey) {
     } catch (e) {
         console.error("移动导航初始化失败", e);
     }
+
+    await applyPublicSiteFeatures();
 }
 

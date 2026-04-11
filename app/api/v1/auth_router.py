@@ -41,9 +41,16 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
 
     new_user = create_user(db=db, user_in=user)
     if not new_user:
+        # 创建失败可能是唯一约束（竞态/重复邮箱）或数据库异常；再查一次邮箱
+        again = get_user_by_email(db, email=user.email)
+        if again:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="邮箱已注册",
+            )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="注册失败，请稍后重试"
+            detail="注册失败，请稍后重试",
         )
     return success(
         data={

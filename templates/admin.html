@@ -148,6 +148,7 @@
         <button class="btn btn-outline-dark btn-sm" id="tab-logs" onclick="switchPanel('logs')">操作日志</button>
         <button class="btn btn-outline-dark btn-sm" id="tab-banners" onclick="switchPanel('banners')">Banner配置</button>
         <button class="btn btn-outline-dark btn-sm" id="tab-monetization" onclick="switchPanel('monetization')">商业位配置</button>
+        <button class="btn btn-outline-dark btn-sm" id="tab-sitefeatures" onclick="switchPanel('sitefeatures')">站点功能</button>
     </div>
 
     <div id="panel-dashboard" class="panel active">
@@ -351,6 +352,15 @@
         </div>
     </div>
 
+    <div id="panel-sitefeatures" class="panel">
+        <p class="text-muted small mb-3">控制前台是否展示「赞助与合作」独立页面与导航/页脚入口。关闭后访问 <code>/sponsor</code> 将跳转首页，站点地图中亦不再包含该地址。</p>
+        <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="siteFeatureSponsorPage" checked>
+            <label class="form-check-label" for="siteFeatureSponsorPage">显示「赞助与合作」页面与链接</label>
+        </div>
+        <button type="button" class="btn btn-dark btn-sm" onclick="saveSiteFeatures()">保存</button>
+    </div>
+
     <div id="panel-monetization" class="panel">
         <div class="d-flex justify-content-between align-items-center mb-2">
             <p class="text-muted small mb-0">启用后展示：标识 + 可选主图（https 或 /static/…）+ 可选跳转 + 说明文案。未接入第三方广告 SDK。</p>
@@ -397,7 +407,7 @@
     let currentAdminEmail = "";
     let reportsCache = [];
     let currentReportTab = "pending";
-    const PANEL_KEYS = ["dashboard", "users", "articles", "categories", "tags", "reports", "logs", "banners", "monetization"];
+    const PANEL_KEYS = ["dashboard", "users", "articles", "categories", "tags", "reports", "logs", "banners", "monetization", "sitefeatures"];
     const ADMIN_LAST_PANEL_KEY = "admin:last_panel";
     const pageSize = 20;
     const pager = {
@@ -539,6 +549,7 @@
             await loadLogs();
             await loadSiteBanners();
             await loadMonetizationSlots();
+            await loadSiteFeatures();
             requestAnimationFrame(() => window.scrollTo({ top: scrollTop, behavior: "auto" }));
             notify("后台数据已刷新");
         } finally {
@@ -685,6 +696,33 @@
             if (tab) tab.className = key === name ? "btn btn-dark btn-sm" : "btn btn-outline-dark btn-sm";
         });
         if (PANEL_KEYS.includes(name)) localStorage.setItem(ADMIN_LAST_PANEL_KEY, name);
+        if (name === "sitefeatures") void loadSiteFeatures();
+    }
+
+    async function loadSiteFeatures() {
+        const box = document.getElementById("siteFeatureSponsorPage");
+        if (!box) return;
+        try {
+            const result = await requestJSON("/api/v1/site/admin/features");
+            const en = result.data && result.data.sponsor_page_enabled !== false;
+            box.checked = !!en;
+        } catch (e) {
+            notify(e.message || "加载站点功能失败", "warn");
+        }
+    }
+
+    async function saveSiteFeatures() {
+        const box = document.getElementById("siteFeatureSponsorPage");
+        if (!box) return;
+        try {
+            await requestJSON("/api/v1/site/admin/features", {
+                method: "PUT",
+                body: JSON.stringify({ sponsor_page_enabled: box.checked })
+            });
+            notify("站点功能已保存");
+        } catch (e) {
+            notify(e.message || "保存失败", "warn");
+        }
     }
 
     async function downloadDashboardExport(format) {
